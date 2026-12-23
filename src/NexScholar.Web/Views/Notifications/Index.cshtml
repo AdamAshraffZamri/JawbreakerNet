@@ -1,0 +1,48 @@
+@model List<Notification>
+@{
+    ViewData["Title"] = "Notifications";
+    string Badge(NotificationType t) => t switch
+    {
+        NotificationType.Booking => "text-bg-primary",
+        NotificationType.Queue => "text-bg-info",
+        NotificationType.Refund => "text-bg-success",
+        NotificationType.Reminder => "text-bg-warning",
+        _ => "text-bg-danger",
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Notifications</h1>
+    @if (Model.Any(n => !n.IsRead))
+    {
+        <form method="post" asp-action="ReadAll"><button class="btn btn-sm btn-outline-secondary">Mark all as read</button></form>
+    }
+</div>
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">No notifications yet.</div>
+}
+<div class="list-group">
+    @foreach (var n in Model)
+    {
+        <div class="list-group-item @(n.IsRead ? "" : "list-group-item-primary")">
+            <div class="d-flex justify-content-between gap-2">
+                <div>
+                    <span class="badge @Badge(n.Type) me-1">@n.Type</span>
+                    @if (!n.IsRead) { <span class="badge text-bg-dark">New</span> }
+                    <div class="mt-1">@n.Message</div>
+                    <small class="text-body-secondary">@Format.DateTime(n.CreatedAt)</small>
+                </div>
+                <div class="d-flex flex-column gap-1 align-items-end">
+                    @if (n.BookingId != null && User.IsInRole(RoleNames.Participant))
+                    {
+                        <a class="btn btn-sm btn-outline-primary text-nowrap" asp-controller="Bookings" asp-action="Details" asp-route-id="@n.BookingId">View booking</a>
+                    }
+                    @if (!n.IsRead)
+                    {
+                        <form method="post" asp-action="Read" asp-route-id="@n.NotificationId"><button class="btn btn-sm btn-link text-nowrap">Mark read</button></form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

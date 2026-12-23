@@ -1,0 +1,39 @@
+@model List<FinanceRow>
+@{
+    var isAdmin = User.IsInRole(RoleNames.Administrator);
+    ViewData["Title"] = isAdmin ? "Financial report" : "Payments for my workshops";
+    decimal received = Model.Sum(r => r.Received), refunded = Model.Sum(r => r.Refunded);
+}
+<h1 class="h4">@ViewData["Title"]</h1>
+<p class="small text-body-secondary">@(isAdmin ? "All paid workshops." : "Only workshops you manage.") Received counts every verified payment. Refunded counts completed refunds.</p>
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+    <div class="col"><div class="card shadow-sm"><div class="card-body"><div class="small text-body-secondary">Received</div><div class="h3 mb-0">@Format.Money(received)</div></div></div></div>
+    <div class="col"><div class="card shadow-sm"><div class="card-body"><div class="small text-body-secondary">Refunded</div><div class="h3 mb-0">@Format.Money(refunded)</div></div></div></div>
+    <div class="col"><div class="card shadow-sm border-primary"><div class="card-body"><div class="small text-body-secondary">Net</div><div class="h3 mb-0">@Format.Money(received - refunded)</div></div></div></div>
+</div>
+<div class="card shadow-sm table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr><th>Workshop</th>@if (isAdmin) { <th>Organiser</th> }<th class="text-end">Confirmed</th><th class="text-end">Received</th><th class="text-end">Refunded</th><th class="text-end">Net</th><th class="w-25">Refund share</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>@r.Event.Title <span class="badge @Ui.Badge(r.Event.Status)">@Ui.Label(r.Event.Status)</span>@if (r.FailedRefunds > 0) { <span class="badge text-bg-danger">@r.FailedRefunds failed refund</span> }</td>
+                    @if (isAdmin) { <td class="small">@r.Organiser</td> }
+                    <td class="text-end">@r.Confirmed</td>
+                    <td class="text-end">@Format.Money(r.Received)</td>
+                    <td class="text-end">@Format.Money(r.Refunded)</td>
+                    <td class="text-end fw-semibold">@Format.Money(r.Net)</td>
+                    <td>
+                        <div class="progress" role="progressbar" aria-label="Share refunded"><div class="progress-bar bg-info" style="width: @Ui.Percent((int)r.Refunded, (int)r.Received)%"></div></div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+        <tfoot class="table-light fw-semibold">
+            <tr><td>Total</td>@if (isAdmin) { <td></td> }<td class="text-end">@Model.Sum(r => r.Confirmed)</td><td class="text-end">@Format.Money(received)</td><td class="text-end">@Format.Money(refunded)</td><td class="text-end">@Format.Money(received - refunded)</td><td></td></tr>
+        </tfoot>
+    </table>
+</div>

@@ -1,0 +1,19 @@
+@model WebhookEvent
+@{
+    ViewData["Title"] = "Webhook #" + Model.WebhookEventId;
+    string pretty;
+    try { pretty = System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonDocument.Parse(Model.RawPayload).RootElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }); }
+    catch { pretty = Model.RawPayload; }
+}
+<a class="btn btn-link px-0" asp-action="Index">Back to log</a>
+<h1 class="h4">Webhook #@Model.WebhookEventId <span class="badge @Ui.Badge(Model.Outcome) align-middle">@Model.Outcome</span></h1>
+<dl class="row small">
+    <dt class="col-sm-3">Gateway event ID</dt><dd class="col-sm-9 font-monospace">@Model.GatewayEventId</dd>
+    <dt class="col-sm-3">Type</dt><dd class="col-sm-9">@Model.EventType</dd>
+    <dt class="col-sm-3">Received</dt><dd class="col-sm-9">@Format.DateTime(Model.ReceivedAt)</dd>
+    <dt class="col-sm-3">Signature</dt><dd class="col-sm-9">@(Model.SignatureValid ? "Valid HMAC-SHA256" : "Invalid")</dd>
+    <dt class="col-sm-3">Payment ID</dt><dd class="col-sm-9">@(Model.PaymentId?.ToString() ?? "Not linked")</dd>
+    @if (Model.RejectionReason != null) { <dt class="col-sm-3">Rejection reason</dt><dd class="col-sm-9 text-danger">@Model.RejectionReason</dd> }
+</dl>
+<h2 class="h6">Raw payload</h2>
+<pre class="bg-dark text-light p-3 rounded small"><code>@pretty</code></pre>

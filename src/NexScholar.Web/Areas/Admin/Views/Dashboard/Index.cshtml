@@ -1,0 +1,76 @@
+@model List<ReviewRow>
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    ViewData["Title"] = "Administrator dashboard";
+    int users = Store.Users.Count, active = Store.Users.Count(u => u.Status == UserStatus.Active);
+    decimal received = Model.Sum(r => r.Received), refunded = Model.Sum(r => r.Refunded);
+    int rejected = Store.WebhookEvents.Count(w => w.Outcome == WebhookOutcome.Rejected);
+    int failedRefunds = Store.Refunds.Count(r => r.Status == RefundStatus.Failed);
+    var byStatus = Store.Events.GroupBy(e => e.Status).ToDictionary(g => g.Key, g => g.Count());
+    int totalEvents = Store.Events.Count;
+    var rated = Model.Where(r => r.AverageRating != null).ToList();
+}
+<h1 class="h4 mb-3">Platform overview</h1>
+@if (failedRefunds > 0)
+{
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">@failedRefunds refund(s) failed at the gateway. <a class="btn btn-sm btn-danger" asp-controller="Refunds" asp-action="Index">Review refunds</a></div>
+}
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Users</div><div class="h3 mb-0">@users</div><div class="small">@active active</div></div></div></div>
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Workshops</div><div class="h3 mb-0">@totalEvents</div><div class="small">@(byStatus.GetValueOrDefault(EventStatus.Published)) open</div></div></div></div>
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Net revenue</div><div class="h3 mb-0">@Format.Money(received - refunded)</div><div class="small">@Format.Money(received) in, @Format.Money(refunded) refunded</div></div></div></div>
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Rejected webhooks</div><div class="h3 mb-0">@rejected</div><a class="small" asp-controller="Webhooks" asp-action="Index" asp-route-outcome="Rejected">View log</a></div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Workshops by status</div>
+            <div class="card-body">
+                @foreach (var s in Enum.GetValues<EventStatus>())
+                {
+                    var n = byStatus.GetValueOrDefault(s);
+                    <div class="d-flex align-items-center gap-2 small mb-2">
+                        <span class="badge @Ui.Badge(s) w-25 text-start">@Ui.Label(s)</span>
+                        <div class="progress flex-grow-1" role="progressbar" aria-label="@s: @n"><div class="progress-bar" style="width: @Ui.Percent(n, totalEvents)%"></div></div>
+                        <span>@n</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Participant ratings</div>
+            <div class="card-body">
+                @if (rated.Count == 0) { <p class="text-body-secondary mb-0">No ratings yet.</p> }
+                @foreach (var r in rated)
+                {
+                    <div class="small mb-2">
+                        <div class="d-flex justify-content-between"><span>@r.Event.Title</span><span>@Ui.Stars(r.AverageRating) (@r.FeedbackCount)</span></div>
+                        <div class="progress" role="progressbar" aria-label="Rating"><div class="progress-bar bg-warning" style="width: @((r.AverageRating!.Value * 20).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5">Cross-event review</h2>
+<div class="card shadow-sm table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Workshop</th><th>Organiser</th><th>Trainer</th><th class="text-end">Confirmed</th><th class="text-end">Held</th><th class="text-end">Queue</th><th class="text-end">Attended</th><th class="text-end">Received</th><th class="text-end">Refunded</th><th class="text-end">Rating</th></tr></thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>@r.Event.Title <span class="badge @Ui.Badge(r.Event.Status)">@Ui.Label(r.Event.Status)</span><div class="text-body-secondary">@r.Event.EventDate.ToString("d MMM yyyy") &middot; @Format.Fee(r.Event.Fee)</div></td>
+                    <td>@r.Organiser</td><td>@r.Trainer</td>
+                    <td class="text-end">@r.Confirmed / @r.Event.Capacity</td><td class="text-end">@r.Held</td><td class="text-end">@r.Queue</td><td class="text-end">@r.Attended</td>
+                    <td class="text-end">@Format.Money(r.Received)</td><td class="text-end">@Format.Money(r.Refunded)</td>
+                    <td class="text-end">@(r.AverageRating?.ToString("0.0") ?? "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,41 @@
+@model List<Event>
+@inject NexScholar.Web.Data.MockDataStore Store
+@inject ReportService Reports
+@{
+    ViewData["Title"] = "Organiser dashboard";
+    var live = Model.Where(e => e.Status is EventStatus.Published or EventStatus.Closed).OrderBy(e => e.StartsAt).ToList();
+    var totals = Model.Select(e => Reports.Money(e.EventId)).ToList();
+    decimal received = totals.Sum(t => t.Received), refunded = totals.Sum(t => t.Refunded);
+    int confirmed = Model.Sum(e => Store.ConfirmedCount(e.EventId));
+    int queue = Model.Sum(e => Store.Queue(e.EventId).Count);
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h4 mb-0">Welcome, @User.Identity!.Name</h1>
+    <a class="btn btn-primary" asp-controller="Events" asp-action="Create">Create workshop</a>
+</div>
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Workshops</div><div class="h3 mb-0">@Model.Count</div><div class="small">@live.Count running</div></div></div></div>
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Confirmed seats</div><div class="h3 mb-0">@confirmed</div></div></div></div>
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">People in queues</div><div class="h3 mb-0">@queue</div></div></div></div>
+    <div class="col"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Net received</div><div class="h3 mb-0">@Format.Money(received - refunded)</div><div class="small">@Format.Money(received) in, @Format.Money(refunded) refunded</div></div></div></div>
+</div>
+<h2 class="h5">Running workshops</h2>
+@if (live.Count == 0) { <div class="alert alert-light border">No running workshops.</div> }
+<div class="row row-cols-1 row-cols-lg-2 g-3">
+    @foreach (var e in live)
+    {
+        <div class="col">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between gap-2">
+                        <a class="fw-semibold" asp-controller="Events" asp-action="Details" asp-route-id="@e.EventId">@e.Title</a>
+                        <span class="badge @Ui.Badge(e.Status) align-self-start">@Ui.Label(e.Status)</span>
+                    </div>
+                    <p class="small text-body-secondary mb-2">@e.EventDate.ToString("ddd, d MMM yyyy") &middot; @Format.Fee(e.Fee)</p>
+                    <partial name="_SeatBar" model="(e.Capacity, Store.ConfirmedCount(e.EventId), Store.HeldCount(e.EventId))" />
+                    @if (!e.IsFree) { <p class="small mt-1 mb-0">Queue: <strong>@Store.Queue(e.EventId).Count</strong></p> }
+                </div>
+            </div>
+        </div>
+    }
+</div>

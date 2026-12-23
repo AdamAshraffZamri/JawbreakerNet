@@ -1,0 +1,88 @@
+@model Event?
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    ViewData["Title"] = "Check-in";
+    var events = (List<Event>)ViewBag.Events;
+}
+<h1 class="h4">QR check-in</h1>
+@if (Model == null)
+{
+    <div class="alert alert-light border">You have no workshops to check in.</div>
+    return;
+}
+@{
+    var confirmed = Store.BookingsFor(Model.EventId).Where(b => b.Status == BookingStatus.Confirmed).ToList();
+    var checkedIn = confirmed.Select(b => (b, a: Store.AttendanceFor(b.BookingId))).Where(x => x.a != null).OrderByDescending(x => x.a!.CheckedInAt).ToList();
+    var waiting = confirmed.Where(b => Store.AttendanceFor(b.BookingId) == null).OrderBy(b => Store.NameOf(b.ParticipantId)).ToList();
+}
+
+<form method="get" class="mb-3">
+    <label class="form-label small" for="id">Workshop</label>
+    <div class="d-flex gap-2">
+        <select class="form-select" id="id" name="id">
+            @foreach (var e in events)
+            {
+                <option value="@e.EventId" selected="@(e.EventId == Model.EventId)">@e.EventDate.ToString("d MMM") - @e.Title</option>
+            }
+        </select>
+        <button class="btn btn-outline-primary">Open</button>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h2 class="h6">How to check in</h2>
+                <ol class="small mb-3">
+                    <li>Ask the participant to open <strong>My Bookings &gt; Show QR ticket</strong>.</li>
+                    <li>Scan the QR with your phone camera. It opens NexScholar and records attendance.</li>
+                    <li>A second scan shows the first check-in time and adds nothing.</li>
+                </ol>
+                <form method="post" asp-action="Manual">
+                    <input type="hidden" name="eventId" value="@Model.EventId" />
+                    <label class="form-label small" for="code">No phone? Type the ticket code</label>
+                    <div class="d-flex gap-2">
+                        <input class="form-control font-monospace text-uppercase" id="code" name="code" placeholder="ABCD-1234" required />
+                        <button class="btn btn-primary">Check in</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><span>Checked in</span><strong>@checkedIn.Count of @confirmed.Count</strong></div>
+                <div class="progress mt-2" role="progressbar" aria-label="Checked in"><div class="progress-bar bg-success" style="width: @Ui.Percent(checkedIn.Count, confirmed.Count)%"></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header">Checked in</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var (b, a) in checkedIn)
+                {
+                    <li class="list-group-item d-flex justify-content-between"><span>@Store.NameOf(b.ParticipantId)</span><span class="text-success">@Format.Time(a!.CheckedInAt)</span></li>
+                }
+                @if (checkedIn.Count == 0) { <li class="list-group-item text-body-secondary">Nobody yet.</li> }
+            </ul>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-header">Not checked in yet</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var b in waiting)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@Store.NameOf(b.ParticipantId) <span class="text-body-secondary font-monospace">@b.QrToken</span></span>
+                        <form method="post" asp-action="Manual">
+                            <input type="hidden" name="eventId" value="@Model.EventId" />
+                            <input type="hidden" name="code" value="@b.QrToken" />
+                            <button class="btn btn-sm btn-outline-success">Check in</button>
+                        </form>
+                    </li>
+                }
+                @if (waiting.Count == 0) { <li class="list-group-item text-body-secondary">Everyone is checked in.</li> }
+            </ul>
+        </div>
+    </div>
+</div>

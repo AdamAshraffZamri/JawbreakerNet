@@ -1,0 +1,28 @@
+@model CheckInResult
+@{
+    ViewData["Title"] = "Check-in result";
+    var (css, title) = Model.Outcome switch
+    {
+        CheckInOutcome.CheckedIn => ("success", "Checked in"),
+        CheckInOutcome.AlreadyCheckedIn => ("warning", "Already checked in"),
+        CheckInOutcome.NotYourEvent => ("danger", "Access denied"),
+        _ => ("danger", "Invalid ticket"),
+    };
+}
+<div class="row justify-content-center">
+    <div class="col-sm-10 col-md-7 col-lg-5">
+        <div class="card border-@css border-3 shadow text-center">
+            <div class="card-body p-4">
+                <p class="display-6 text-@css">@title</p>
+                @if (Model.ParticipantName != null) { <p class="h4">@Model.ParticipantName</p> }
+                @if (Model.Event != null) { <p class="text-body-secondary mb-1">@Model.Event.Title</p> }
+                @if (Model.Booking != null) { <p class="small font-monospace">@Model.Booking.BookingRef</p> }
+                <p>@Model.Message</p>
+                @if (Model.Event != null && Model.Outcome != CheckInOutcome.NotYourEvent)
+                {
+                    <a class="btn btn-outline-primary" asp-action="Index" asp-route-id="@Model.Event.EventId">Back to check-in list</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

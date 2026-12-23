@@ -1,0 +1,28 @@
+@model Event
+@{
+    ViewData["Title"] = "Join the queue";
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4">Join the queue</h1>
+                <p class="text-body-secondary">@Model.Title is full. @ViewBag.QueueLength people are waiting.</p>
+                <h2 class="h6">How the queue works</h2>
+                <ol class="small">
+                    <li>You pay the full fee of <strong>@Format.Money(Model.Fee)</strong> now.</li>
+                    <li>Your place in the queue is set by the time your payment is confirmed.</li>
+                    <li>When a seat becomes free, the first person in the queue gets it automatically, with no second payment.</li>
+                    <li>You can leave the queue at any time for a full refund.</li>
+                    <li>If registration closes (@Format.DateTime(Model.RegistrationDeadline)) before you get a seat, you get a full refund automatically.</li>
+                    <li>If your payment is declined or fails, you are not added and can try again.</li>
+                </ol>
+                <form method="post" asp-action="JoinQueue">
+                    <input type="hidden" name="eventId" value="@Model.EventId" />
+                    <button class="btn btn-primary w-100">Pay Now and join the queue</button>
+                </form>
+                <a class="btn btn-link w-100 mt-1" asp-controller="Workshops" asp-action="Details" asp-route-id="@Model.EventId">Back</a>
+            </div>
+        </div>
+    </div>
+</div>

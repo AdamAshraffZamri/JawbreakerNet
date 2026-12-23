@@ -1,0 +1,43 @@
+@model PaymentSession
+@{
+    Layout = "_GatewayLayout";
+    ViewData["Title"] = "Checkout";
+}
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+<div class="card shadow">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <div class="small text-body-secondary">Pay NexScholar Sdn. Bhd.</div>
+                <div class="small text-body-secondary">Reference @Model.BookingRef</div>
+                @if (Model.Purpose == "queue") { <span class="badge text-bg-info">Queue entry</span> }
+            </div>
+            <div class="h3 mb-0">@Format.Money(Model.Amount, Model.Currency)</div>
+        </div>
+        <form method="post" asp-action="Pay" asp-route-id="@Model.SessionId">
+            <div class="mb-3">
+                <label class="form-label" for="cardName">Name on card</label>
+                <input class="form-control" id="cardName" name="cardName" value="Demo User" autocomplete="off" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="cardNumber">Card number</label>
+                <input class="form-control font-monospace" id="cardNumber" name="cardNumber" placeholder="4242 4242 4242 4242" required autocomplete="off" />
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col"><label class="form-label" for="expiry">Expiry</label><input class="form-control" id="expiry" name="expiry" value="12/29" autocomplete="off" /></div>
+                <div class="col"><label class="form-label" for="cvv">CVV</label><input class="form-control" id="cvv" name="cvv" value="123" autocomplete="off" /></div>
+            </div>
+            <button class="btn btn-dark w-100 btn-lg">Pay @Format.Money(Model.Amount, Model.Currency)</button>
+        </form>
+    </div>
+</div>
+<div class="card mt-3">
+    <div class="card-header small fw-semibold">Test cards (sandbox only)</div>
+    <table class="table table-sm mb-0 small">
+        <tbody>
+            <tr><td class="font-monospace">4242 4242 4242 4242</td><td><span class="badge text-bg-success">Succeeds</span></td></tr>
+            <tr><td class="font-monospace">4000 0000 0000 0002</td><td><span class="badge text-bg-danger">Declined</span></td></tr>
+            <tr><td class="font-monospace">4000 0000 0000 9995</td><td><span class="badge text-bg-danger">Fails</span></td></tr>
+        </tbody>
+    </table>
+</div>

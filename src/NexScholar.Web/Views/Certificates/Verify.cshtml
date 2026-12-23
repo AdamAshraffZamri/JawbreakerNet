@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Verify a certificate";
+    var result = ViewBag.Result as (Certificate Cert, Booking Booking, Event Event, string Holder)?;
+    string? code = ViewBag.Code;
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h4">Verify a certificate</h1>
+        <p class="text-body-secondary">Anyone can check a NexScholar certificate here. No login needed.</p>
+        <form method="get" class="d-flex gap-2 mb-4">
+            <label class="visually-hidden" for="code">Verification ID</label>
+            <input id="code" name="code" value="@code" class="form-control font-monospace" placeholder="e.g. NXC-7Q4M-K2PA" required />
+            <button class="btn btn-primary">Verify</button>
+        </form>
+        @if (!string.IsNullOrWhiteSpace(code))
+        {
+            if (result is { } r)
+            {
+                <div class="card border-success shadow-sm">
+                    <div class="card-header bg-success text-white fw-semibold">Valid certificate</div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Holder</dt><dd class="col-sm-8">@r.Holder</dd>
+                            <dt class="col-sm-4">Workshop</dt><dd class="col-sm-8">@r.Event.Title</dd>
+                            <dt class="col-sm-4">Workshop date</dt><dd class="col-sm-8">@r.Event.EventDate.ToString("d MMMM yyyy")</dd>
+                            <dt class="col-sm-4">Issued</dt><dd class="col-sm-8">@r.Cert.IssuedAt.ToString("d MMMM yyyy")</dd>
+                            <dt class="col-sm-4">Verification ID</dt><dd class="col-sm-8 font-monospace">@r.Cert.CertificateCode</dd>
+                        </dl>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-danger">Certificate not found. Check the ID and try again.</div>
+            }
+        }
+        <p class="small text-body-secondary mt-3">Demo ID: <a asp-route-code="NXC-7Q4M-K2PA">NXC-7Q4M-K2PA</a></p>
+    </div>
+</div>

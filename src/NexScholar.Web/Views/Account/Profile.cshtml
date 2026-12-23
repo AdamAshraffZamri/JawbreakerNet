@@ -1,0 +1,42 @@
+@model ProfileInput
+@{
+    ViewData["Title"] = "My profile";
+    var user = (User)ViewBag.User;
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h4">My profile</h1>
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <dl class="row small mb-3">
+                    <dt class="col-4">Email</dt><dd class="col-8">@user.Email</dd>
+                    <dt class="col-4">Role</dt><dd class="col-8">@ViewBag.Role</dd>
+                    <dt class="col-4">Member since</dt><dd class="col-8">@user.CreatedAt.ToString("d MMM yyyy")</dd>
+                </dl>
+                <form method="post">
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NewPassword" class="form-label"></label>
+                        <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

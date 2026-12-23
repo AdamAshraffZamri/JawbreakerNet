@@ -1,0 +1,88 @@
+@model MaterialInput
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    var ev = Store.Event(Model.EventId)!;
+    ViewData["Title"] = ev.Title;
+    var materials = (List<Material>)ViewBag.Materials;
+    var summary = (FeedbackSummary)ViewBag.Summary;
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">My workshops</a></li><li class="breadcrumb-item active">@ev.Title</li></ol></nav>
+<h1 class="h4">@ev.Title <span class="badge @Ui.Badge(ev.Status) fs-6 align-middle">@Ui.Label(ev.Status)</span></h1>
+<p class="small text-body-secondary">@ev.EventDate.ToString("dddd, d MMM yyyy") &middot; @ev.StartTime.ToString("h:mm tt")-@ev.EndTime.ToString("h:mm tt") &middot; @Ui.Where(ev) &middot; @Store.ConfirmedCount(ev.EventId) confirmed participants</p>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Upload learning material</div>
+            <div class="card-body">
+                <form method="post" asp-action="Upload" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="EventId" />
+                    <div class="mb-2">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="Description" class="form-label"></label>
+                        <input asp-for="Description" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="File" class="form-label"></label>
+                        <input asp-for="File" type="file" class="form-control" accept=".pdf,.pptx,.docx,.zip" />
+                        <div class="form-text">PDF, PPTX, DOCX or ZIP, up to 10 MB. Prototype: the file is checked but not stored.</div>
+                        <span asp-validation-for="File" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary">Upload</button>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Materials (@materials.Count)</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var m in materials)
+                {
+                    <li class="list-group-item">
+                        <div class="fw-semibold">@m.Title</div>
+                        <div class="text-body-secondary">@m.Description</div>
+                        <div class="text-body-secondary">@System.IO.Path.GetFileName(m.FilePath) &middot; @Format.DateTime(m.UploadedAt)</div>
+                    </li>
+                }
+                @if (materials.Count == 0) { <li class="list-group-item text-body-secondary">Nothing uploaded yet.</li> }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Feedback summary (anonymous)</div>
+            <div class="card-body">
+                @if (summary.Count == 0)
+                {
+                    <p class="text-body-secondary mb-0">No feedback yet. Attendees can give feedback after they check in.</p>
+                }
+                else
+                {
+                    <div class="d-flex align-items-end gap-3 mb-3">
+                        <span class="display-5 fw-semibold">@summary.Average!.Value.ToString("0.0")</span>
+                        <span class="text-body-secondary mb-2">out of 5 &middot; @summary.Count responses</span>
+                    </div>
+                    @for (int star = 5; star >= 1; star--)
+                    {
+                        var n = summary.Distribution[star - 1];
+                        <div class="d-flex align-items-center gap-2 small mb-1">
+                            <span class="text-nowrap">@star star</span>
+                            <div class="progress flex-grow-1" role="progressbar" aria-label="@star star: @n"><div class="progress-bar bg-warning" style="width: @Ui.Percent(n, summary.Count)%"></div></div>
+                            <span class="text-end">@n</span>
+                        </div>
+                    }
+                    <h3 class="h6 mt-4">Comments</h3>
+                    <ul class="list-group small">
+                        @foreach (var c in summary.Comments)
+                        {
+                            <li class="list-group-item"><span class="badge text-bg-warning me-1">@c.Rating</span>@c.Comment</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

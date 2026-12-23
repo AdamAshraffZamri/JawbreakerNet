@@ -1,0 +1,27 @@
+@model List<Event>
+@inject NexScholar.Web.Data.MockDataStore Store
+@inject EngagementService Engagement
+@{
+    ViewData["Title"] = "My workshops";
+}
+<h1 class="h4">My assigned workshops</h1>
+<p class="text-body-secondary small">Upload learning materials for confirmed participants and read feedback summaries. Participant names and payments are not shown.</p>
+@if (Model.Count == 0) { <div class="alert alert-light border">No workshops are assigned to you yet.</div> }
+<div class="list-group shadow-sm">
+    @foreach (var e in Model)
+    {
+        var summary = Engagement.Summary(e.EventId);
+        <a class="list-group-item list-group-item-action py-3" asp-controller="Workshops" asp-action="Details" asp-route-id="@e.EventId">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <div class="fw-semibold">@e.Title</div>
+                    <small class="text-body-secondary">@e.EventDate.ToString("ddd, d MMM yyyy") &middot; @Ui.Where(e) &middot; @Store.ConfirmedCount(e.EventId) confirmed</small>
+                </div>
+                <div class="text-end small">
+                    <span class="badge @Ui.Badge(e.Status)">@Ui.Label(e.Status)</span>
+                    <div>@Store.Materials.Count(m => m.EventId == e.EventId) materials &middot; @Ui.Stars(summary.Average) (@summary.Count)</div>
+                </div>
+            </div>
+        </a>
+    }
+</div>
