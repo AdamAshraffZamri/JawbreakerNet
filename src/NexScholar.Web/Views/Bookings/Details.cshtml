@@ -1,0 +1,190 @@
+@model Booking
+@inject NexScholar.Web.Data.MockDataStore Store
+@inject EngagementService Engagement
+@{
+    var ev = Store.Event(Model.EventId)!;
+    ViewData["Title"] = ev.Title;
+    var hold = Store.LatestHold(Model.BookingId);
+    var payment = Store.PaymentFor(Model.BookingId);
+    var refunds = Store.RefundsFor(Model.BookingId).ToList();
+    var attendance = Store.AttendanceFor(Model.BookingId);
+    var feedback = Store.FeedbackFor(Model.BookingId);
+    var cert = Store.CertificateFor(Model.BookingId);
+    var materials = Model.Status == BookingStatus.Confirmed ? Engagement.Materials(ev.EventId) : new List<Material>();
+    var (nextText, nextCss) = NextStep.For(Model, Store);
+    int? refresh = ViewBag.RefreshSeconds;
+}
+@section Head {
+    @if (refresh != null) { <meta http-equiv="refresh" content="@refresh" /> }
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a asp-action="Index">My Bookings</a></li><li class="breadcrumb-item active">@Model.BookingRef</li></ol></nav>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <h1 class="h5 mb-1">@ev.Title</h1>
+                    <span class="badge fs-6 @Ui.Badge(Model.Status)">@Ui.Label(Model.Status)</span>
+                </div>
+                <p class="small text-body-secondary">@ev.EventDate.ToString("dddd, d MMM yyyy") &middot; @ev.StartTime.ToString("h:mm tt")-@ev.EndTime.ToString("h:mm tt") &middot; @Ui.Where(ev)</p>
+                <div class="alert alert-@nextCss mb-0"><strong>Next step:</strong> @nextText</div>
+            </div>
+        </div>
+
+        @* ---------- Seat hold (UC005) ---------- *@
+        @if (Model.Status == BookingStatus.Held && hold?.Status == HoldStatus.Active)
+        {
+            var left = hold.ExpiresAt - Clock.Now;
+            var total = (hold.ExpiresAt - hold.HeldAt).TotalSeconds;
+            var pct = Ui.Percent((int)Math.Max(0, left.TotalSeconds), (int)total);
+            <div class="card border-warning shadow-sm mb-3">
+                <div class="card-header bg-warning-subtle fw-semibold">Your seat is held</div>
+                <div class="card-body">
+                    <p class="display-6 mb-1">@Math.Max(0, (int)left.TotalMinutes):@Math.Max(0, left.Seconds).ToString("00") <small class="fs-6 text-body-secondary">left</small></p>
+                    <div class="progress mb-2" role="progressbar" aria-label="Time left on hold"><div class="progress-bar bg-warning" style="width: @pct%"></div></div>
+                    <p class="small">Pay <strong>@Format.Money(ev.Fee)</strong> before <strong>@Format.Time(hold.ExpiresAt)</strong>. After that the seat goes to the next person in the queue. This page updates every @refresh seconds.</p>
+                    <form method="post" asp-action="PayNow" asp-route-id="@Model.BookingId">
+                        <button class="btn btn-primary btn-lg w-100">Pay Now</button>
+                    </form>
+                    <p class="small text-body-secondary mt-2 mb-0">You will go to the separate payment gateway page. Card details are never stored by NexScholar.</p>
+                </div>
+            </div>
+        }
+
+        @* ---------- Queue (UC006) ---------- *@
+        @if (Model.IsInQueue)
+        {
+            var number = Store.QueueNumber(Model);
+            var queueLength = Store.Queue(ev.EventId).Count;
+            <div class="card border-info shadow-sm mb-3">
+                <div class="card-header bg-info-subtle fw-semibold">You are in the queue</div>
+                <div class="card-body text-center">
+                    <p class="text-body-secondary mb-0">Your queue number</p>
+                    <p class="display-3 fw-bold mb-0">@number</p>
+                    <p class="small text-body-secondary">of @queueLength waiting &middot; updates every @refresh seconds</p>
+                    <p class="small text-start">You have paid @Format.Money(ev.Fee). When a seat becomes free you get it automatically, without paying again. If registration closes first, you get a full refund automatically.</p>
+                    <form method="post" asp-action="LeaveQueue" asp-route-id="@Model.BookingId">
+                        <button class="btn btn-outline-danger">Leave queue and get a full refund</button>
+                    </form>
+                </div>
+            </div>
+        }
+        @if (Model.IsAwaitingQueuePayment)
+        {
+            <div class="alert alert-warning">
+                You started joining the queue but the payment is not finished.
+                <div class="d-flex gap-2 mt-2">
+                    <form method="post" asp-action="JoinQueue" asp-route-eventId="@ev.EventId"><button class="btn btn-sm btn-primary">Continue to payment</button></form>
+                    <form method="post" asp-action="LeaveQueue" asp-route-id="@Model.BookingId"><button class="btn btn-sm btn-outline-secondary">Cancel</button></form>
+                </div>
+            </div>
+        }
+
+        @* ---------- Confirmed: ticket, materials, feedback, certificate (M6) ---------- *@
+        @if (Model.Status == BookingStatus.Confirmed)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header fw-semibold">Workshop day</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>1. QR ticket @if (attendance != null) { <span class="badge text-bg-success">Checked in @Format.Time(attendance.CheckedInAt)</span> }</span>
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Ticket" asp-route-id="@Model.BookingId">Show QR ticket</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>2. Feedback @if (feedback != null) { <span class="badge text-bg-success">Submitted</span> }</span>
+                        @if (feedback == null && attendance != null)
+                        {
+                            <a class="btn btn-sm btn-primary" asp-action="Feedback" asp-route-id="@Model.BookingId">Give feedback</a>
+                        }
+                        else if (feedback == null)
+                        {
+                            <span class="small text-body-secondary">After check-in</span>
+                        }
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>3. Certificate @if (cert != null) { <span class="badge text-bg-success">Issued</span> }</span>
+                        @if (attendance != null && feedback != null)
+                        {
+                            <a class="btn btn-sm btn-success" asp-action="Certificate" asp-route-id="@Model.BookingId">Download certificate</a>
+                        }
+                        else
+                        {
+                            <span class="small text-body-secondary">Locked: needs @(attendance == null ? "check-in and feedback" : "feedback")</span>
+                        }
+                    </li>
+                </ul>
+            </div>
+            @if (ev.MeetingUrl != null)
+            {
+                <div class="alert alert-light border small">Online link: <span class="text-break">@ev.MeetingUrl</span></div>
+            }
+            <div class="card shadow-sm mb-3">
+                <div class="card-header fw-semibold">Learning materials</div>
+                @if (materials.Count == 0)
+                {
+                    <div class="card-body small text-body-secondary">The trainer has not uploaded materials yet.</div>
+                }
+                <ul class="list-group list-group-flush">
+                    @foreach (var m in materials)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <div><div>@m.Title</div><small class="text-body-secondary">@m.Description &middot; @System.IO.Path.GetFileName(m.FilePath)</small></div>
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Material" asp-route-id="@Model.BookingId" asp-route-materialId="@m.MaterialId">Download</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (ev.Status == EventStatus.Cancelled)
+        {
+            <div class="alert alert-danger"><strong>This workshop was cancelled.</strong> @ev.CancellationReason</div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Booking</div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5">Reference</dt><dd class="col-7">@Model.BookingRef</dd>
+                    <dt class="col-5">Booked</dt><dd class="col-7">@Format.DateTime(Model.CreatedAt)</dd>
+                    @if (Model.ConfirmedAt != null) { <dt class="col-5">Confirmed</dt><dd class="col-7">@Format.DateTime(Model.ConfirmedAt.Value)</dd> }
+                    @if (Model.QueuedAt != null) { <dt class="col-5">Joined queue</dt><dd class="col-7">@Format.DateTime(Model.QueuedAt.Value)</dd> }
+                    @if (hold != null) { <dt class="col-5">Seat hold</dt><dd class="col-7">@hold.Status (until @Format.Time(hold.ExpiresAt))</dd> }
+                </dl>
+            </div>
+        </div>
+        @if (payment != null)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header fw-semibold">Payment</div>
+                <div class="card-body">
+                    <dl class="row small mb-0">
+                        <dt class="col-5">Amount</dt><dd class="col-7">@Format.Money(payment.Amount, payment.Currency)</dd>
+                        <dt class="col-5">Status</dt><dd class="col-7"><span class="badge @Ui.Badge(payment.Status)">@payment.Status</span></dd>
+                        @if (payment.PaidAt != null) { <dt class="col-5">Paid</dt><dd class="col-7">@Format.DateTime(payment.PaidAt.Value)</dd> }
+                        @if (payment.GatewayTxnId != null) { <dt class="col-5">Gateway ref</dt><dd class="col-7 text-break">@payment.GatewayTxnId</dd> }
+                    </dl>
+                </div>
+            </div>
+        }
+        @if (refunds.Count > 0)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header fw-semibold">Refund</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var r in refunds)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between"><strong>@Format.Money(r.Amount)</strong><span class="badge @Ui.Badge(r.Status)">@r.Status</span></div>
+                            <div class="text-body-secondary">Because @Ui.Reason(r.Reason).</div>
+                            <div class="text-body-secondary">Requested @Format.DateTime(r.RequestedAt)@(r.CompletedAt != null ? $", completed {Format.DateTime(r.CompletedAt.Value)}" : "")</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        <a class="btn btn-link px-0" asp-controller="Workshops" asp-action="Details" asp-route-id="@ev.EventId">View workshop details</a>
+    </div>
+</div>

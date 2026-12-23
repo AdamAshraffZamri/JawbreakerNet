@@ -1,0 +1,36 @@
+@model FeedbackInput
+@{
+    var ev = (Event)ViewBag.Event;
+    ViewData["Title"] = "Feedback";
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4">How was the workshop?</h1>
+                <p class="text-body-secondary">@ev.Title. The trainer sees your rating and comment without your name.</p>
+                <form method="post">
+                    <input type="hidden" asp-for="BookingId" />
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Rating</legend>
+                        <div class="btn-group" role="group" aria-label="Rating from 1 to 5">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <input type="radio" class="btn-check" name="Rating" id="r@(i)" value="@i" checked="@(Model.Rating == i)" autocomplete="off" />
+                                <label class="btn btn-outline-warning" for="r@(i)">@i</label>
+                            }
+                        </div>
+                        <div class="form-text">1 = poor, 5 = excellent</div>
+                        <span asp-validation-for="Rating" class="text-danger small d-block"></span>
+                    </fieldset>
+                    <div class="mb-3">
+                        <label asp-for="Comments" class="form-label">Comments (optional)</label>
+                        <textarea asp-for="Comments" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Comments" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary w-100">Submit feedback</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

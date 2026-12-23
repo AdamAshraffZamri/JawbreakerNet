@@ -1,0 +1,27 @@
+@model List<Event>
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    ViewData["Title"] = "My workshops";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">My workshops</h1>
+    <a class="btn btn-primary" asp-action="Create">Create workshop</a>
+</div>
+<div class="table-responsive card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Workshop</th><th>Date</th><th>Fee</th><th>Seats</th><th>Queue</th><th>Status</th></tr></thead>
+        <tbody>
+            @foreach (var e in Model)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@e.EventId">@e.Title</a><div class="small text-body-secondary">Trainer: @Store.NameOf(e.TrainerId)</div></td>
+                    <td class="text-nowrap">@e.EventDate.ToString("d MMM yyyy")</td>
+                    <td>@Format.Fee(e.Fee)</td>
+                    <td class="text-nowrap">@Store.ConfirmedCount(e.EventId) + @Store.HeldCount(e.EventId) held / @e.Capacity</td>
+                    <td>@(e.IsFree ? "-" : Store.Queue(e.EventId).Count.ToString())</td>
+                    <td><span class="badge @Ui.Badge(e.Status)">@Ui.Label(e.Status)</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

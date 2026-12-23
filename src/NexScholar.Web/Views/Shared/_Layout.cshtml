@@ -1,0 +1,116 @@
+﻿@using NexScholar.Web.Models
+@{
+    var role = User.Identity?.IsAuthenticated == true
+        ? RoleNames.All.FirstOrDefault(r => User.IsInRole(r)) : null;
+    var area = ViewContext.RouteData.Values["area"] as string;
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    string Active(string? a, string c) => string.Equals(area, a, StringComparison.OrdinalIgnoreCase) && string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - NexScholar</title>
+    @await RenderSectionAsync("Head", required: false)
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg bg-primary d-print-none" data-bs-theme="dark">
+        <div class="container">
+            <a class="navbar-brand fw-semibold" href="/">NexScholar</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    @if (role == null || role == RoleNames.Participant)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active(null, "Workshops")" asp-area="" asp-controller="Workshops" asp-action="Index">Workshops</a></li>
+                    }
+                    @if (role == RoleNames.Participant)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active(null, "Bookings")" asp-area="" asp-controller="Bookings" asp-action="Index">My Bookings</a></li>
+                    }
+                    @if (role == RoleNames.Organiser)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active("Organiser", "Dashboard")" asp-area="Organiser" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Organiser", "Events")" asp-area="Organiser" asp-controller="Events" asp-action="Index">My Workshops</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Organiser", "CheckIn")" asp-area="Organiser" asp-controller="CheckIn" asp-action="Index">Check-in</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Organiser", "Reports")" asp-area="Organiser" asp-controller="Reports" asp-action="Index">Payments</a></li>
+                    }
+                    @if (role == RoleNames.Trainer)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active("Trainer", "Dashboard")" asp-area="Trainer" asp-controller="Dashboard" asp-action="Index">My Workshops</a></li>
+                    }
+                    @if (role == RoleNames.Administrator)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Webhooks")" asp-area="Admin" asp-controller="Webhooks" asp-action="Index">Webhook log</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Refunds")" asp-area="Admin" asp-controller="Refunds" asp-action="Index">Refunds</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index">Financial report</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Demo")" asp-area="Admin" asp-controller="Demo" asp-action="Index">Demo console</a></li>
+                    }
+                    <li class="nav-item"><a class="nav-link @Active(null, "Certificates")" asp-area="" asp-controller="Certificates" asp-action="Verify">Verify certificate</a></li>
+                </ul>
+                <ul class="navbar-nav">
+                    @if (role != null)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @Active(null, "Notifications")" asp-area="" asp-controller="Notifications" asp-action="Index">
+                                Notifications @await Component.InvokeAsync("UnreadBadge")
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                @User.Identity!.Name <span class="badge text-bg-light">@role</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">My profile</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
+                                        <button type="submit" class="dropdown-item">Log out</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Log in</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Register">Register</a></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4 flex-grow-1">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">@ok<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">@err<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @if (TempData["Info"] is string info)
+        {
+            <div class="alert alert-info alert-dismissible fade show" role="alert">@info<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="border-top bg-body py-3 small text-body-secondary d-print-none">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>NexScholar prototype &middot; JawbreakerNet &middot; SECP3106</span>
+            <span>Demo data only. Resets when the app restarts.</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

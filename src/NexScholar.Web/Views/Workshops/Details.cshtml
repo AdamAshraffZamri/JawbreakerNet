@@ -1,0 +1,92 @@
+@model Event
+@{
+    ViewData["Title"] = Model.Title;
+    int available = ViewBag.Available;
+    int queueLength = ViewBag.QueueLength;
+    bool isOpen = ViewBag.IsOpen;
+    var mine = ViewBag.MyBooking as Booking;
+    bool participant = User.IsInRole(RoleNames.Participant);
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a asp-action="Index">Workshops</a></li><li class="breadcrumb-item active">@Model.Title</li></ol></nav>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <span class="badge @Ui.Badge(Model.Status) mb-2">@Ui.Label(Model.Status)</span>
+                <h1 class="h4">@Model.Title</h1>
+                <p>@Model.Description</p>
+                @if (Model.Status == EventStatus.Cancelled)
+                {
+                    <div class="alert alert-danger"><strong>Cancelled.</strong> @Model.CancellationReason</div>
+                }
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Trainer</dt><dd class="col-sm-8">@ViewBag.Trainer</dd>
+                    <dt class="col-sm-4">Date</dt><dd class="col-sm-8">@Model.EventDate.ToString("dddd, d MMMM yyyy")</dd>
+                    <dt class="col-sm-4">Time</dt><dd class="col-sm-8">@Model.StartTime.ToString("h:mm tt") to @Model.EndTime.ToString("h:mm tt")</dd>
+                    <dt class="col-sm-4">Delivery</dt><dd class="col-sm-8">@Model.DeliveryMode</dd>
+                    @if (Model.Venue != null) { <dt class="col-sm-4">Venue</dt><dd class="col-sm-8">@Model.Venue</dd> }
+                    @if (Model.MeetingUrl != null) { <dt class="col-sm-4">Online link</dt><dd class="col-sm-8 text-break">Shared with confirmed participants</dd> }
+                    <dt class="col-sm-4">Fee</dt><dd class="col-sm-8">@Format.Fee(Model.Fee)</dd>
+                    <dt class="col-sm-4">Registration deadline</dt><dd class="col-sm-8">@Format.DateTime(Model.RegistrationDeadline)</dd>
+                    <dt class="col-sm-4">Organiser</dt><dd class="col-sm-8">@ViewBag.Organiser</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">Seats</h2>
+                <partial name="_SeatBar" model="(Model.Capacity, (int)ViewBag.Confirmed, (int)ViewBag.Held)" />
+                @if (!Model.IsFree)
+                {
+                    <p class="small mt-2 mb-0">Queue: <strong>@queueLength</strong> waiting</p>
+                }
+                <hr />
+                @if (mine != null)
+                {
+                    <p class="small">You have a booking: <span class="badge @Ui.Badge(mine.Status)">@Ui.Label(mine.Status)</span></p>
+                    <a class="btn btn-primary w-100" asp-controller="Bookings" asp-action="Details" asp-route-id="@mine.BookingId">View My Booking</a>
+                }
+                else if (!isOpen)
+                {
+                    <button class="btn btn-secondary w-100" disabled>@(Model.Status == EventStatus.Published ? "Registration closed" : Ui.Label(Model.Status))</button>
+                }
+                else if (!signedIn)
+                {
+                    <a class="btn btn-primary w-100" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Log in to register</a>
+                }
+                else if (!participant)
+                {
+                    <p class="small text-body-secondary mb-0">Only participant accounts can register.</p>
+                }
+                else if (available > 0)
+                {
+                    <form method="post" asp-controller="Bookings" asp-action="Register">
+                        <input type="hidden" name="eventId" value="@Model.EventId" />
+                        @if (Model.IsFree)
+                        {
+                            <button class="btn btn-success w-100">Register (free)</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-primary w-100">Book: @Format.Money(Model.Fee)</button>
+                            <p class="small text-body-secondary mt-2 mb-0">Your seat is held for 10 minutes while you pay.</p>
+                        }
+                    </form>
+                }
+                else if (Model.IsFree)
+                {
+                    <button class="btn btn-secondary w-100" disabled>Workshop full</button>
+                    <p class="small text-body-secondary mt-2 mb-0">Free workshops have no queue.</p>
+                }
+                else
+                {
+                    <p class="small fw-semibold text-danger mb-2">Workshop full</p>
+                    <a class="btn btn-info w-100" asp-controller="Bookings" asp-action="JoinQueue" asp-route-eventId="@Model.EventId">Join Queue</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

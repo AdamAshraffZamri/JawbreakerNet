@@ -1,0 +1,13 @@
+@model (int Capacity, int Confirmed, int Held)
+@{
+    var left = Math.Max(0, Model.Capacity - Model.Confirmed - Model.Held);
+}
+<div class="progress-stacked" role="img" aria-label="@Model.Confirmed confirmed, @Model.Held on hold, @left free of @Model.Capacity">
+    <div class="progress" role="progressbar" style="width: @Ui.Percent(Model.Confirmed, Model.Capacity)%"><div class="progress-bar bg-success"></div></div>
+    <div class="progress" role="progressbar" style="width: @Ui.Percent(Model.Held, Model.Capacity)%"><div class="progress-bar bg-warning"></div></div>
+</div>
+<div class="d-flex flex-wrap gap-3 small text-body-secondary mt-1">
+    <span><span class="badge text-bg-success">&nbsp;</span> @Model.Confirmed confirmed</span>
+    <span><span class="badge text-bg-warning">&nbsp;</span> @Model.Held on hold</span>
+    <span><span class="badge text-bg-light border">&nbsp;</span> @left free of @Model.Capacity</span>
+</div>

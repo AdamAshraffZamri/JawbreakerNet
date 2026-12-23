@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Welcome";
+    var upcoming = (List<Event>)ViewBag.Upcoming;
+}
+<div class="p-4 p-md-5 mb-4 bg-body rounded-3 border">
+    <h1 class="display-6 fw-semibold">Research workshops, without the paperwork</h1>
+    <p class="lead col-lg-8">NexScholar handles registration, 10-minute seat holds, a fair pre-paid queue, verified online payment, automatic refunds, QR check-in, feedback and certificates.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary btn-lg" asp-controller="Workshops" asp-action="Index">Browse workshops</a>
+        <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">Log in</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5">Coming up</h2>
+        <div class="list-group">
+            @foreach (var e in upcoming)
+            {
+                <a class="list-group-item list-group-item-action" asp-controller="Workshops" asp-action="Details" asp-route-id="@e.EventId">
+                    <div class="d-flex justify-content-between">
+                        <strong>@e.Title</strong>
+                        <span>@Format.Fee(e.Fee)</span>
+                    </div>
+                    <small class="text-body-secondary">@e.EventDate.ToString("ddd, d MMM yyyy") &middot; @Ui.Where(e)</small>
+                </a>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <h2 class="h5">What the prototype shows</h2>
+        <ul class="list-group">
+            <li class="list-group-item"><strong>M1</strong> Login, roles, profile, notifications, user management</li>
+            <li class="list-group-item"><strong>M2</strong> Create, publish, close and cancel workshops</li>
+            <li class="list-group-item"><strong>M3</strong> Free booking, 10-minute seat hold, FIFO queue</li>
+            <li class="list-group-item"><strong>M4</strong> Simulated gateway checkout with test cards</li>
+            <li class="list-group-item"><strong>M5</strong> Signed webhook checks, automatic refunds, financial report</li>
+            <li class="list-group-item"><strong>M6</strong> Materials, QR ticket check-in, feedback, certificates</li>
+        </ul>
+    </div>
+</div>

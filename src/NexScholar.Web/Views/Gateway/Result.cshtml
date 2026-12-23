@@ -1,0 +1,23 @@
+@model PaymentSession
+@{
+    Layout = "_GatewayLayout";
+    ViewData["Title"] = "Payment result";
+    var txn = ViewBag.Txn as GatewayTransaction;
+    var ok = txn?.Outcome == CardOutcome.Succeeded;
+}
+<div class="card shadow text-center">
+    <div class="card-body p-4">
+        @if (txn == null)
+        {
+            <h1 class="h4">No payment was made</h1>
+        }
+        else
+        {
+            <p class="display-6 @(ok ? "text-success" : "text-danger")">@(ok ? "Payment successful" : $"Payment {txn.Outcome.ToString().ToLower()}")</p>
+            <p class="mb-1">@Format.Money(txn.Amount, txn.Currency) &middot; card ending @txn.CardLast4</p>
+            <p class="small text-body-secondary">Transaction @txn.GatewayTxnId &middot; @Format.DateTime(txn.ProcessedAt)</p>
+            <p class="small">The gateway has sent a signed notification to NexScholar. NexScholar checks it before your booking changes.</p>
+        }
+        <a class="btn btn-dark" href="/Bookings/Return?bookingRef=@Uri.EscapeDataString(Model.BookingRef)">Return to NexScholar</a>
+    </div>
+</div>

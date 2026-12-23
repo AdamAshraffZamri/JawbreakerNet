@@ -1,0 +1,41 @@
+@model List<WebhookEvent>
+@{
+    ViewData["Title"] = "Webhook log";
+    string? current = ViewBag.Outcome;
+}
+<h1 class="h4">Webhook log</h1>
+<p class="small text-body-secondary">Every signed notification from the payment gateway. Each is checked for signature, amount, currency, booking reference and duplicate event ID.</p>
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(current == null ? "active" : "")" asp-action="Index">All</a></li>
+    @foreach (var o in Enum.GetValues<WebhookOutcome>())
+    {
+        <li class="nav-item"><a class="nav-link @(current == o.ToString() ? "active" : "")" asp-action="Index" asp-route-outcome="@o">@o</a></li>
+    }
+</ul>
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">No notifications yet. Make a payment, or use the Demo console.</div>
+}
+else
+{
+    <div class="card shadow-sm table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 small">
+            <thead class="table-light"><tr><th>#</th><th>Received</th><th>Event ID</th><th>Type</th><th>Signature</th><th>Outcome</th><th>Reason</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var w in Model)
+                {
+                    <tr>
+                        <td>@w.WebhookEventId</td>
+                        <td class="text-nowrap">@Format.DateTime(w.ReceivedAt)</td>
+                        <td class="font-monospace">@w.GatewayEventId</td>
+                        <td>@w.EventType</td>
+                        <td>@(w.SignatureValid ? "Valid" : "Invalid")</td>
+                        <td><span class="badge @Ui.Badge(w.Outcome)">@w.Outcome</span></td>
+                        <td>@w.RejectionReason</td>
+                        <td><a asp-action="Details" asp-route-id="@w.WebhookEventId">Payload</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

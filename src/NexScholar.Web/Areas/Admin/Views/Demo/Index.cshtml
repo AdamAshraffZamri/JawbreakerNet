@@ -1,0 +1,79 @@
+@model DemoStatus
+@{
+    ViewData["Title"] = "Demo console";
+    var b = Model.HolderBooking;
+    bool step1 = b != null && b.Status != BookingStatus.Held;
+    bool step2 = step1 && Model.Received >= 1750m;
+    bool step5 = Model.Event.Status != EventStatus.Published;
+    string Check(bool done) => done ? "list-group-item-success" : "";
+}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h4 mb-0">Demo console</h1>
+    <form method="post" asp-action="Reset"><button class="btn btn-outline-danger">Reset demo data</button></form>
+</div>
+<p class="small text-body-secondary">Runs the project brief's scenario on <a asp-area="Organiser" asp-controller="Events" asp-action="Details" asp-route-id="@Model.Event.EventId">@Model.Event.Title</a> (30 seats at RM50). Expected end state: <strong>30 confirmed, RM1,750 received, RM250 refunded, RM1,500 net</strong>.</p>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Confirmed</div><div class="h3 mb-0 @(Model.Confirmed == 30 ? "text-success" : "")">@Model.Confirmed</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">On hold</div><div class="h3 mb-0">@Model.Held</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">In queue</div><div class="h3 mb-0">@Model.QueueLength</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Received</div><div class="h4 mb-0">@Format.Money(Model.Received)</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Refunded</div><div class="h4 mb-0">@Format.Money(Model.Refunded)</div></div></div></div>
+    <div class="col"><div class="card h-100 border-primary"><div class="card-body"><div class="small text-body-secondary">Net</div><div class="h4 mb-0">@Format.Money(Model.Net)</div></div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h6">Main scenario</h2>
+        <div class="list-group shadow-sm mb-4">
+            <div class="list-group-item @Check(step1) d-flex justify-content-between align-items-center gap-2">
+                <div><strong>1. Hold expires.</strong><div class="small">The participant's 10-minute hold ends without payment. Queue #1 gets the seat; the other 4 move up.</div></div>
+                <form method="post" asp-action="Run"><input type="hidden" name="step" value="expire" /><button class="btn btn-sm btn-primary text-nowrap" disabled="@step1">Run</button></form>
+            </div>
+            <div class="list-group-item @Check(step2) d-flex justify-content-between align-items-center gap-2">
+                <div><strong>2. Late payment.</strong><div class="small">The participant pays with the success card after the hold ended. Booking stays Expired; full LatePayment refund.</div></div>
+                <form method="post" asp-action="Run"><input type="hidden" name="step" value="paylate" /><button class="btn btn-sm btn-primary text-nowrap" disabled="@(!step1 || step2)">Run</button></form>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                <div><strong>3. Tampered notification.</strong><div class="small">Sends the last payment notification with the amount changed to RM5.00. It must be Rejected.</div></div>
+                <form method="post" asp-action="Run"><input type="hidden" name="step" value="tamper" /><button class="btn btn-sm btn-outline-primary text-nowrap" disabled="@(Model.LastTxnId == null)">Run</button></form>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                <div><strong>4. Duplicate notification.</strong><div class="small">The gateway resends the same notification. It is logged as Duplicate and changes nothing.</div></div>
+                <form method="post" asp-action="Run"><input type="hidden" name="step" value="resend" /><button class="btn btn-sm btn-outline-primary text-nowrap" disabled="@(Model.LastTxnId == null)">Run</button></form>
+            </div>
+            <div class="list-group-item @Check(step5) d-flex justify-content-between align-items-center gap-2">
+                <div><strong>5. Close registration.</strong><div class="small">The remaining people in the queue are marked Unplaced and refunded in full.</div></div>
+                <form method="post" asp-action="Run"><input type="hidden" name="step" value="close" /><button class="btn btn-sm btn-primary text-nowrap" disabled="@step5">Run</button></form>
+            </div>
+        </div>
+        <p class="small">Check the results in the <a asp-controller="Webhooks" asp-action="Index">webhook log</a>, <a asp-controller="Refunds" asp-action="Index">refunds</a> and <a asp-controller="Reports" asp-action="Index">financial report</a>.</p>
+    </div>
+    <div class="col-lg-5">
+        <h2 class="h6">Try it by hand</h2>
+        <div class="card shadow-sm mb-3">
+            <div class="card-body small">
+                <ul class="mb-0">
+                    <li><strong>Declined or failed card:</strong> log in as <code>participant@@nexscholar.test</code>, book <em>Data Analysis with Python</em>, and pay with 4000 0000 0000 0002 or 4000 0000 0000 9995.</li>
+                    <li><strong>Successful payment:</strong> before step 1, open the participant's held booking and pay with 4242 4242 4242 4242.</li>
+                    <li><strong>Leave the queue:</strong> log in as <code>queue2@@nexscholar.test</code> and leave the Masterclass queue.</li>
+                    <li><strong>QR check-in:</strong> the participant's ticket for <em>Citation and Research Ethics Briefing</em> (today); open the link as the organiser.</li>
+                    <li><strong>Feedback and certificate:</strong> the participant attended <em>Literature Review Strategies</em> but has not given feedback yet.</li>
+                </ul>
+            </div>
+        </div>
+        <h2 class="h6">Gateway switches</h2>
+        <div class="card shadow-sm">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <div class="small"><strong>Gateway offline</strong><br />Paid booking shows "payment not available". Free booking still works.</div>
+                    <form method="post" asp-action="Switch"><input type="hidden" name="name" value="offline" /><input type="hidden" name="value" value="@(!Model.GatewayOffline)" /><button class="btn btn-sm @(Model.GatewayOffline ? "btn-danger" : "btn-outline-secondary") text-nowrap">@(Model.GatewayOffline ? "On: turn off" : "Off: turn on")</button></form>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <div class="small"><strong>Refunds fail</strong><br />New refunds are marked Failed and the Administrator is notified. Retry on the Refunds page.</div>
+                    <form method="post" asp-action="Switch"><input type="hidden" name="name" value="refundfail" /><input type="hidden" name="value" value="@(!Model.RefundsFail)" /><button class="btn btn-sm @(Model.RefundsFail ? "btn-danger" : "btn-outline-secondary") text-nowrap">@(Model.RefundsFail ? "On: turn off" : "Off: turn on")</button></form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>

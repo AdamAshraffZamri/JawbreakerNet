@@ -1,0 +1,38 @@
+@model List<Refund>
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    ViewData["Title"] = "Refunds";
+}
+<h1 class="h4">Refunds</h1>
+<p class="small text-body-secondary">Refunds start automatically: leaving the queue, registration closing, workshop cancelled, or payment after the hold ended. Failed refunds can be retried here.</p>
+<div class="card shadow-sm table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 small">
+        <thead class="table-light"><tr><th>#</th><th>Participant</th><th>Workshop</th><th>Booking</th><th class="text-end">Amount</th><th>Reason</th><th>Status</th><th>Requested</th><th>Completed</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                var p = Store.Payments.First(x => x.PaymentId == r.PaymentId);
+                var b = Store.Booking(p.BookingId)!;
+                var ev = Store.Event(b.EventId)!;
+                <tr>
+                    <td>@r.RefundId</td>
+                    <td>@Store.NameOf(b.ParticipantId)</td>
+                    <td>@ev.Title</td>
+                    <td class="font-monospace">@b.BookingRef</td>
+                    <td class="text-end">@Format.Money(r.Amount)</td>
+                    <td>@r.Reason</td>
+                    <td><span class="badge @Ui.Badge(r.Status)">@r.Status</span></td>
+                    <td class="text-nowrap">@Format.DateTime(r.RequestedAt)</td>
+                    <td class="text-nowrap">@(r.CompletedAt != null ? Format.DateTime(r.CompletedAt.Value) : "-")</td>
+                    <td>
+                        @if (r.Status == RefundStatus.Failed)
+                        {
+                            <form method="post" asp-action="Retry" asp-route-id="@r.RefundId"><button class="btn btn-sm btn-outline-danger">Retry</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="10" class="text-body-secondary">No refunds yet.</td></tr> }
+        </tbody>
+    </table>
+</div>
