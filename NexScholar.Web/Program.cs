@@ -37,4 +37,6 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
+await DbInitializer.SeedAsync(app.Services);//seed database
+
 app.Run();

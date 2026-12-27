@@ -1,10 +1,11 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NexScholar.Web.Models;
 using NexScholar.Web.Services;
 using NexScholar.Web.ViewModels;
+using System.Security.Claims;
 
 namespace NexScholar.Web.Controllers;
 
@@ -124,6 +125,19 @@ public class AccountController : Controller
             return View(model);
         }
 
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+            new(ClaimTypes.Name, model.FullName),
+            new(ClaimTypes.Email, user.Email),
+            new(ClaimTypes.Role, user.Role.RoleName)
+        };
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity));
+
         TempData["SuccessMessage"] = message;
         return RedirectToAction(nameof(Profile));
     }
@@ -156,4 +170,12 @@ public class AccountController : Controller
         "Trainer" => RedirectToAction("Index", "Home"),
         _ => RedirectToAction("Index", "Home")
     };
+
+    // helper method untuk mark all as read
+    [HttpPost, Authorize, ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkAllNotificationsRead()
+    {
+        await _notificationService.MarkAllAsReadAsync(GetCurrentUserId());
+        return RedirectToAction(nameof(Notifications));
+    }
 }
