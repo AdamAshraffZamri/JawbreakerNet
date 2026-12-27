@@ -1,0 +1,190 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@model List<NexScholar.Web.Models.User>
+@{
+    ViewData["Title"] = "User management";
+    var roles = ViewBag.Roles as List<SelectListItem> ?? new List<SelectListItem>();
+    var currentAdminId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">User management</h3>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openCreateModal()">
+        Add user
+    </button>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input type="text" id="userSearch" class="form-control" placeholder="Name or email" onkeyup="filterUsers()" />
+    </div>
+    <div class="col-md-2">
+        <select id="roleFilter" class="form-select" onchange="filterUsers()">
+            <option value="">All roles</option>
+            @foreach (var r in roles)
+            {
+                <option value="@r.Text">@r.Text</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="button" class="btn btn-outline-primary" onclick="filterUsers()">Filter</button>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="usersTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var isSelf = u.UserId.ToString() == currentAdminId;
+                    <tr data-role="@u.Role.RoleName">
+                        <td>
+                            @u.FullName
+                            @if (isSelf)
+                            {
+                                <span class="badge bg-light text-dark border ms-1">You</span>
+                            }
+                        </td>
+                        <td>@u.Email</td>
+                        <td class="fw-semibold text-primary">@u.Role.RoleName</td>
+                        <td>
+                            <span class="badge @(u.Status == "Active" ? "bg-success" : "bg-secondary")">@u.Status</span>
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    data-bs-toggle="modal" data-bs-target="#userModal"
+                                    onclick="openEditModal(@u.UserId, '@Html.Raw(u.FullName.Replace("'", "\\'"))', '@u.Email', '@u.Phone', @u.RoleId, '@u.Status')">
+                                Edit
+                            </button>
+                            @if (!isSelf)
+                            {
+                                <form asp-action="ToggleStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                    <button type="submit" class="btn btn-sm @(u.Status == "Active" ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(u.Status == "Active" ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add / Edit User Modal (Bootstrap standard) -->
+<div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="SaveUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="UserId" id="modalUserId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Add user</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Full name</label>
+                        <input name="FullName" id="modalFullName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input name="Email" id="modalEmail" type="email" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        <input name="Phone" id="modalPhone" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select name="RoleId" id="modalRoleId" class="form-select" required>
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r.Value">@r.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select name="Status" id="modalStatus" class="form-select">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" id="modalPassLabel">Temporary password</label>
+                        <input name="TempPassword" id="modalTempPassword" type="password" minlength="8" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filterUsers() {
+            const q = document.getElementById('userSearch').value.toLowerCase();
+            const role = document.getElementById('roleFilter').value;
+            document.querySelectorAll('#usersTable tbody tr').forEach(row => {
+                const text = row.innerText.toLowerCase();
+                const rowRole = row.getAttribute('data-role');
+                row.style.display = (text.includes(q) && (!role || rowRole === role)) ? '' : 'none';
+            });
+        }
+
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = 'Add user';
+            document.getElementById('modalUserId').value = '';
+            document.getElementById('modalFullName').value = '';
+            document.getElementById('modalEmail').value = '';
+            document.getElementById('modalPhone').value = '';
+            document.getElementById('modalStatus').value = 'Active';
+            document.getElementById('modalTempPassword').value = '';
+            document.getElementById('modalTempPassword').required = true;
+            document.getElementById('modalPassLabel').innerText = 'Temporary password';
+        }
+
+        function openEditModal(id, name, email, phone, roleId, status) {
+            document.getElementById('modalTitle').innerText = 'Edit user';
+            document.getElementById('modalUserId').value = id;
+            document.getElementById('modalFullName').value = name;
+            document.getElementById('modalEmail').value = email;
+            document.getElementById('modalPhone').value = phone || '';
+            document.getElementById('modalRoleId').value = roleId;
+            document.getElementById('modalStatus').value = status;
+            document.getElementById('modalTempPassword').value = '';
+            document.getElementById('modalTempPassword').required = false;
+            document.getElementById('modalPassLabel').innerText = 'Reset password (optional)';
+        }
+    </script>
+}
