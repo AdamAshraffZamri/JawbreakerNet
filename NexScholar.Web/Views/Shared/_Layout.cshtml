@@ -43,6 +43,15 @@
                             <li class="nav-item">
                                 <a class="@NavClass("Users")" asp-controller="Users" asp-action="Index">Users</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="@NavClass("Materials")" asp-controller="Materials" asp-action="Index">Materials</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="@NavClass("Attendance")" asp-controller="Attendance" asp-action="Index">Check-in</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="@NavClass("Feedback", "Summary")" asp-controller="Feedback" asp-action="Summary">Feedback</a>
+                            </li>
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-nowrap @(isOps ? "fw-semibold text-primary active" : "fw-medium")" href="#" role="button" data-bs-toggle="dropdown">
                                     Operations
@@ -76,6 +85,13 @@
                             <li class="nav-item">
                                 <a class="@NavClass("Event", "Manage")" asp-controller="Event" asp-action="Manage">My Workshops</a>
                             </li>
+                            @* Module 6 links untuk Trainer *@
+                            <li class="nav-item">
+                                <a class="@NavClass("Materials")" asp-controller="Materials" asp-action="Index">Materials</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="@NavClass("Feedback", "Summary")" asp-controller="Feedback" asp-action="Summary">Feedback</a>
+                            </li>
                         }
                         else
                         {
@@ -86,6 +102,19 @@
                             {
                                 <li class="nav-item">
                                     <a class="@NavClass("Registration")" asp-controller="Registration" asp-action="Index">My Bookings</a>
+                                </li>
+                                @* Module 6 links untuk Participant *@
+                                <li class="nav-item">
+                                    <a class="@NavClass("Materials")" asp-controller="Materials" asp-action="Index">Materials</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="@NavClass("Attendance", "Ticket")" asp-controller="Attendance" asp-action="Ticket">My QR Ticket</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="@NavClass("Feedback", "Submit")" asp-controller="Feedback" asp-action="Submit">Feedback</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="@NavClass("Certificate", "Index")" asp-controller="Certificate" asp-action="Index">My Certificate</a>
                                 </li>
                             }
                         }
