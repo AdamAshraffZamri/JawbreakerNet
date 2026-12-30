@@ -54,14 +54,17 @@ public class EventService
         else if (string.Equals(priceFilter, "paid", StringComparison.OrdinalIgnoreCase))
             query = query.Where(e => e.Fee > 0);
 
-        if (openOnly)
-        {
-            var nowUtc = DateTime.UtcNow;
-            query = query.Where(e => e.Status == "Published" && e.RegistrationDeadline > nowUtc);
-        }
+        var nowUtc = DateTime.UtcNow;
 
+        if (openOnly)
+            query = query.Where(e => e.Status == "Published" && e.RegistrationDeadline > nowUtc);
+
+        // Show open workshops first, followed by closed, completed, and cancelled
         var events = await query
-            .OrderBy(e => e.Status == "Cancelled" || e.Status == "Completed")
+            .OrderBy(e => e.Status == "Published" && e.RegistrationDeadline > nowUtc ? 0
+                : (e.Status == "Closed" || e.Status == "Published") ? 1
+                : e.Status == "Completed" ? 2
+                : 3)
             .ThenBy(e => e.EventDate)
             .ThenBy(e => e.StartTime)
             .ToListAsync();
@@ -111,8 +114,15 @@ public class EventService
         };
     }
 
-    public async Task<EventManageListViewModel> GetManageListAsync(int currentUserId, string roleName)
+    public async Task<EventManageListViewModel> GetManageListAsync(
+        int currentUserId,
+        string roleName,
+        string? keyword = null,
+        string? status = null,
+        string? deliveryMode = null)
     {
+        var nowUtc = DateTime.UtcNow;
+
         var query = _db.Events
             .Include(e => e.Organiser)
             .Include(e => e.Trainer)
@@ -121,25 +131,48 @@ public class EventService
             .AsQueryable();
 
         if (roleName == "Organiser")
-        {
-            query = query.Where(e => e.OrganiserId == currentUserId)
-                .OrderByDescending(e => e.CreatedAt);
-        }
+            query = query.Where(e => e.OrganiserId == currentUserId);
         else if (roleName == "Trainer")
+            query = query.Where(e => e.TrainerId == currentUserId && e.Status != "Draft");
+
+        if (!string.IsNullOrWhiteSpace(keyword))
         {
-            query = query.Where(e => e.TrainerId == currentUserId && e.Status != "Draft")
-                .OrderByDescending(e => e.EventDate);
-        }
-        else
-        {
-            query = query.OrderByDescending(e => e.CreatedAt);
+            var term = keyword.Trim();
+            query = query.Where(e => e.Title.Contains(term) || (e.Description != null && e.Description.Contains(term)));
         }
 
-        var list = await query.ToListAsync();
+        if (!string.IsNullOrWhiteSpace(deliveryMode))
+            query = query.Where(e => e.DeliveryMode == deliveryMode);
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = status.ToLowerInvariant() switch
+            {
+                "open" => query.Where(e => e.Status == "Published" && e.RegistrationDeadline > nowUtc),
+                "closed" => query.Where(e => e.Status == "Closed" || (e.Status == "Published" && e.RegistrationDeadline <= nowUtc)),
+                "draft" => query.Where(e => e.Status == "Draft"),
+                "completed" => query.Where(e => e.Status == "Completed"),
+                "cancelled" => query.Where(e => e.Status == "Cancelled"),
+                _ => query
+            };
+        }
+
+        var list = await query
+            .OrderBy(e => e.Status == "Published" && e.RegistrationDeadline > nowUtc ? 0
+                : (e.Status == "Closed" || e.Status == "Published") ? 1
+                : e.Status == "Draft" ? 2
+                : e.Status == "Completed" ? 3
+                : 4)
+            .ThenBy(e => e.EventDate)
+            .ThenBy(e => e.StartTime)
+            .ToListAsync();
 
         return new EventManageListViewModel
         {
             RoleName = roleName,
+            Keyword = keyword,
+            StatusFilter = status,
+            DeliveryMode = deliveryMode,
             Workshops = list.Select(e =>
             {
                 var ratings = e.Bookings

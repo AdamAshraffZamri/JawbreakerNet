@@ -52,10 +52,10 @@ public class EventController : Controller
     // Role-scoped workshop list: Organiser (own), Trainer (assigned), Admin (all)
     [Authorize(Roles = "Organiser,Trainer,Administrator")]
     [HttpGet]
-    public async Task<IActionResult> Manage()
+    public async Task<IActionResult> Manage(string? keyword, string? status, string? deliveryMode)
     {
         var roleName = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
-        var model = await _eventService.GetManageListAsync(CurrentUserId, roleName);
+        var model = await _eventService.GetManageListAsync(CurrentUserId, roleName, keyword, status, deliveryMode);
         return View(model);
     }
 

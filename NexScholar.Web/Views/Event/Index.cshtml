@@ -24,18 +24,18 @@
     string FormatTime(TimeSpan ts) => DateTime.Today.Add(ts).ToString("h:mm tt");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h3 class="mb-0">Workshops</h3>
 </div>
 
 <form method="get" asp-action="Index" class="card shadow-sm mb-4">
     <div class="card-body">
         <div class="row g-2 align-items-end">
-            <div class="col-md-4">
+            <div class="col-12 col-lg-4">
                 <label class="form-label small text-muted mb-1">Search</label>
                 <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Title or topic" />
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label small text-muted mb-1">Trainer</label>
                 <select name="trainerId" class="form-select">
                     <option value="">Any trainer</option>
@@ -45,7 +45,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-12 col-sm-6 col-lg-2">
                 <label class="form-label small text-muted mb-1">Price</label>
                 <select name="price" class="form-select">
                     <option value="all" selected="@(Model.PriceFilter == "all")">Free and paid</option>
@@ -53,13 +53,13 @@
                     <option value="paid" selected="@(Model.PriceFilter == "paid")">Paid only</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <div class="form-check mb-2">
+            <div class="col-12 col-sm-7 col-lg-2">
+                <div class="form-check mb-lg-2">
                     <input class="form-check-input" type="checkbox" id="openOnly" name="openOnly" value="true" checked="@Model.OpenOnly" />
                     <label class="form-check-label small" for="openOnly">Open registration only</label>
                 </div>
             </div>
-            <div class="col-md-1 d-grid">
+            <div class="col-12 col-sm-5 col-lg-1 d-grid">
                 <button type="submit" class="btn btn-primary">Search</button>
             </div>
         </div>
@@ -98,24 +98,24 @@ else
                 _ => ev.Venue ?? "-"
             };
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-12 col-md-6 col-lg-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                             <span class="badge @StatusBadgeClass(item)">@StatusLabel(item)</span>
-                            <span class="fw-semibold @(ev.Fee == 0 ? "text-success" : "text-dark")">
+                            <span class="fw-semibold text-nowrap @(ev.Fee == 0 ? "text-success" : "text-dark")">
                                 @(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")
                             </span>
                         </div>
 
-                        <h5 class="card-title mb-1">@ev.Title</h5>
+                        <h5 class="card-title text-break mb-1">@ev.Title</h5>
                         <p class="text-muted small mb-1">
                             @ev.EventDate.ToString("ddd, dd MMM yyyy") &middot; @FormatTime(ev.StartTime) – @FormatTime(ev.EndTime)
                         </p>
-                        <p class="text-muted small mb-1">@ev.DeliveryMode &middot; @locationText</p>
-                        <p class="text-muted small mb-3">Trainer: @(ev.Trainer?.FullName ?? "TBA")</p>
+                        <p class="text-muted small text-break mb-1">@ev.DeliveryMode &middot; @locationText</p>
+                        <p class="text-muted small text-break mb-3">Trainer: @(ev.Trainer?.FullName ?? "TBA")</p>
 
-                        <div class="mb-3">
+                        <div class="d-flex flex-wrap gap-1 mb-3">
                             @if (item.IsOpen)
                             {
                                 if (item.AvailableSeats > 0)
@@ -127,13 +127,13 @@ else
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Workshop full</span>
                                     if (ev.Fee > 0)
                                     {
-                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1">@item.QueuedCount in queue</span>
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">@item.QueuedCount in queue</span>
                                     }
                                 }
                             }
                         </div>
 
-                        <div class="mt-auto">
+                        <div class="mt-auto d-grid d-sm-block">
                             <a asp-action="Details" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-primary">View details</a>
                         </div>
                     </div>

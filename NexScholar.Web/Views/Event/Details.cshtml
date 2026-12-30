@@ -28,9 +28,7 @@
     if (confirmedPct + heldPct > 100) heldPct = Math.Max(0, 100 - confirmedPct);
 
     var deadlineLocal = DateTime.SpecifyKind(ev.RegistrationDeadline, DateTimeKind.Utc).ToLocalTime();
-}
 
-@{
     var backAction = (User.IsInRole("Organiser") || User.IsInRole("Trainer") || User.IsInRole("Administrator"))
         ? "Manage"
         : "Index";
@@ -49,50 +47,50 @@
     <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
 }
 
-<div class="row g-4">
-    <div class="col-lg-8">
+<div class="row g-3 g-lg-4">
+    <div class="col-12 col-lg-8">
         <div class="card shadow-sm">
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 <div class="mb-2">
                     <span class="badge @statusBadge">@statusLabel</span>
                 </div>
-                <h3 class="mb-2">@ev.Title</h3>
+                <h3 class="text-break mb-2">@ev.Title</h3>
 
                 @if (!string.IsNullOrWhiteSpace(ev.Description))
                 {
-                    <p class="text-muted mb-4">@ev.Description</p>
+                    <p class="text-muted text-break mb-4">@ev.Description</p>
                 }
 
                 @if (ev.Status == "Cancelled" && !string.IsNullOrWhiteSpace(ev.CancellationReason))
                 {
-                    <div class="alert alert-danger">
+                    <div class="alert alert-danger text-break">
                         <strong>Workshop Cancelled:</strong> @ev.CancellationReason
                     </div>
                 }
 
                 <dl class="row mb-0">
-                    <dt class="col-sm-4 text-muted">Trainer</dt>
-                    <dd class="col-sm-8">@(ev.Trainer?.FullName ?? "TBA")</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Trainer</dt>
+                    <dd class="col-12 col-sm-8 text-break">@(ev.Trainer?.FullName ?? "TBA")</dd>
 
-                    <dt class="col-sm-4 text-muted">Date</dt>
-                    <dd class="col-sm-8">@ev.EventDate.ToString("dddd, dd MMMM yyyy")</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Date</dt>
+                    <dd class="col-12 col-sm-8">@ev.EventDate.ToString("dddd, dd MMMM yyyy")</dd>
 
-                    <dt class="col-sm-4 text-muted">Time</dt>
-                    <dd class="col-sm-8">@FormatTime(ev.StartTime) to @FormatTime(ev.EndTime)</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Time</dt>
+                    <dd class="col-12 col-sm-8">@FormatTime(ev.StartTime) to @FormatTime(ev.EndTime)</dd>
 
-                    <dt class="col-sm-4 text-muted">Delivery</dt>
-                    <dd class="col-sm-8">@ev.DeliveryMode</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Delivery</dt>
+                    <dd class="col-12 col-sm-8">@ev.DeliveryMode</dd>
 
                     @if (!string.IsNullOrWhiteSpace(ev.Venue))
                     {
-                        <dt class="col-sm-4 text-muted">Venue</dt>
-                        <dd class="col-sm-8">@ev.Venue</dd>
+                        <dt class="col-12 col-sm-4 text-muted">Venue</dt>
+                        <dd class="col-12 col-sm-8 text-break">@ev.Venue</dd>
                     }
 
                     @if (!string.IsNullOrWhiteSpace(ev.MeetingUrl))
                     {
-                        <dt class="col-sm-4 text-muted">Online Meeting</dt>
-                        <dd class="col-sm-8">
+                        <dt class="col-12 col-sm-4 text-muted">Online Meeting</dt>
+                        <dd class="col-12 col-sm-8 text-break">
                             @if (Model.UserActiveBooking?.Status == "Confirmed" || User.IsInRole("Organiser") || User.IsInRole("Trainer") || User.IsInRole("Administrator"))
                             {
                                 <a href="@ev.MeetingUrl" target="_blank" rel="noopener">@ev.MeetingUrl</a>
@@ -104,33 +102,33 @@
                         </dd>
                     }
 
-                    <dt class="col-sm-4 text-muted">Fee</dt>
-                    <dd class="col-sm-8 fw-semibold">@(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Fee</dt>
+                    <dd class="col-12 col-sm-8 fw-semibold">@(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")</dd>
 
-                    <dt class="col-sm-4 text-muted">Capacity</dt>
-                    <dd class="col-sm-8">@ev.Capacity seats</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Capacity</dt>
+                    <dd class="col-12 col-sm-8">@ev.Capacity seats</dd>
 
-                    <dt class="col-sm-4 text-muted">Registration deadline</dt>
-                    <dd class="col-sm-8">@deadlineLocal.ToString("dd MMM yyyy, h:mm tt")</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Registration deadline</dt>
+                    <dd class="col-12 col-sm-8">@deadlineLocal.ToString("dd MMM yyyy, h:mm tt")</dd>
 
-                    <dt class="col-sm-4 text-muted">Organiser</dt>
-                    <dd class="col-sm-8">@(ev.Organiser?.FullName ?? "-")</dd>
+                    <dt class="col-12 col-sm-4 text-muted">Organiser</dt>
+                    <dd class="col-12 col-sm-8 text-break">@(ev.Organiser?.FullName ?? "-")</dd>
                 </dl>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-4">
+    <div class="col-12 col-lg-4">
         <div class="card shadow-sm">
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 <h6 class="fw-semibold mb-2">Seats</h6>
                 <div class="progress mb-2" style="height: 10px;">
                     <div class="progress-bar bg-success" style="width: @confirmedPct%"></div>
                     <div class="progress-bar bg-warning" style="width: @heldPct%"></div>
                 </div>
-                <div class="small text-muted mb-3">
-                    <span class="me-2"><span class="badge bg-success">&nbsp;</span> @Model.ConfirmedCount confirmed</span>
-                    <span class="me-2"><span class="badge bg-warning">&nbsp;</span> @Model.HeldCount on hold</span>
+                <div class="d-flex flex-wrap gap-2 small text-muted mb-3">
+                    <span><span class="badge bg-success">&nbsp;</span> @Model.ConfirmedCount confirmed</span>
+                    <span><span class="badge bg-warning">&nbsp;</span> @Model.HeldCount on hold</span>
                     <span>@Model.AvailableSeats free of @ev.Capacity</span>
                 </div>
 

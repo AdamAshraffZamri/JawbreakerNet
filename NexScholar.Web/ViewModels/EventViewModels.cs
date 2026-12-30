@@ -105,7 +105,16 @@ public class EventFormViewModel
 public class EventManageListViewModel
 {
     public string RoleName { get; set; } = string.Empty;
+    public string? Keyword { get; set; }
+    public string? StatusFilter { get; set; }
+    public string? DeliveryMode { get; set; }
+
     public List<EventManageRow> Workshops { get; set; } = new();
+
+    public bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(Keyword) ||
+        !string.IsNullOrWhiteSpace(StatusFilter) ||
+        !string.IsNullOrWhiteSpace(DeliveryMode);
 }
 
 public class EventManageRow

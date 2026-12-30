@@ -22,7 +22,7 @@
     };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h3 class="mb-0">@ViewData["Title"]</h3>
     @if (isOrganiser)
     {
@@ -39,7 +39,51 @@
     <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
 }
 
-<div class="card shadow-sm">
+<form method="get" asp-action="Manage" class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-lg-5">
+                <label class="form-label small text-muted mb-1">Search</label>
+                <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Title or topic" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label small text-muted mb-1">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    <option value="open" selected="@(Model.StatusFilter == "open")">Open</option>
+                    <option value="closed" selected="@(Model.StatusFilter == "closed")">Registration closed</option>
+                    @if (!isTrainer)
+                    {
+                        <option value="draft" selected="@(Model.StatusFilter == "draft")">Draft</option>
+                    }
+                    <option value="completed" selected="@(Model.StatusFilter == "completed")">Completed</option>
+                    <option value="cancelled" selected="@(Model.StatusFilter == "cancelled")">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">Delivery</label>
+                <select name="deliveryMode" class="form-select">
+                    <option value="">All modes</option>
+                    <option value="Physical" selected="@(Model.DeliveryMode == "Physical")">Physical</option>
+                    <option value="Online" selected="@(Model.DeliveryMode == "Online")">Online</option>
+                    <option value="Hybrid" selected="@(Model.DeliveryMode == "Hybrid")">Hybrid</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-2 d-grid">
+                <button type="submit" class="btn btn-primary">Filter</button>
+            </div>
+        </div>
+        @if (Model.HasActiveFilters)
+        {
+            <div class="mt-2">
+                <a asp-action="Manage" class="small text-decoration-none">Clear filters</a>
+            </div>
+        }
+    </div>
+</form>
+
+@* Desktop / tablet table view *@
+<div class="card shadow-sm d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -66,7 +110,15 @@
                 {
                     <tr>
                         <td colspan="7" class="text-center text-muted py-4">
-                            @(isTrainer ? "No workshops assigned to you yet." : "No workshops created yet.")
+                            @if (Model.HasActiveFilters)
+                            {
+                                <span>No workshops match your filters.</span>
+                                <a asp-action="Manage" class="ms-1">Clear filters</a>
+                            }
+                            else
+                            {
+                                @(isTrainer ? "No workshops assigned to you yet." : "No workshops created yet.")
+                            }
                         </td>
                     </tr>
                 }
@@ -142,4 +194,117 @@
             </tbody>
         </table>
     </div>
+</div>
+
+@* Mobile card list so all columns and action buttons stay visible without sideways scrolling *@
+<div class="d-md-none d-flex flex-column gap-3">
+    @if (!Model.Workshops.Any())
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center text-muted py-4">
+                @if (Model.HasActiveFilters)
+                {
+                    <span>No workshops match your filters.</span>
+                    <a asp-action="Manage" class="ms-1">Clear filters</a>
+                }
+                else
+                {
+                    @(isTrainer ? "No workshops assigned to you yet." : "No workshops created yet.")
+                }
+            </div>
+        </div>
+    }
+    @foreach (var row in Model.Workshops)
+    {
+        var ev = row.Event;
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <div class="text-break">
+                        @if (isOrganiser)
+                        {
+                            <a asp-action="OrganiserDashboard" asp-route-id="@ev.EventId" class="fw-semibold text-decoration-none">@ev.Title</a>
+                        }
+                        else if (ev.Status != "Draft")
+                        {
+                            <a asp-action="Details" asp-route-id="@ev.EventId" class="fw-semibold text-decoration-none">@ev.Title</a>
+                        }
+                        else
+                        {
+                            <span class="fw-semibold">@ev.Title</span>
+                        }
+                    </div>
+                    <span class="badge @StatusBadge(ev) flex-shrink-0">@StatusText(ev)</span>
+                </div>
+
+                <div class="small text-muted text-break mb-2">
+                    @ev.EventDate.ToString("dd MMM yyyy") &middot;
+                    @if (!isTrainer)
+                    {
+                        <span>Trainer: @(ev.Trainer?.FullName ?? "Not assigned")</span>
+                    }
+                    else
+                    {
+                        <span>@ev.DeliveryMode &middot; @(ev.Venue ?? "Online")</span>
+                    }
+                </div>
+
+                <div class="row g-2 small mb-3">
+                    @if (!isTrainer)
+                    {
+                        <div class="col-4">
+                            <div class="text-muted">Fee</div>
+                            <div class="fw-semibold">@(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")</div>
+                        </div>
+                        <div class="col-5">
+                            <div class="text-muted">Seats</div>
+                            <div class="fw-semibold">@row.ConfirmedCount + @row.HeldCount held / @ev.Capacity</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted">Queue</div>
+                            <div class="fw-semibold">@row.QueuedCount</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-5">
+                            <div class="text-muted">Confirmed</div>
+                            <div class="fw-semibold">@row.ConfirmedCount confirmed</div>
+                        </div>
+                        <div class="col-7">
+                            <div class="text-muted">Materials &amp; Ratings</div>
+                            <div class="fw-semibold">
+                                @row.MaterialsCount material(s) &middot;
+                                @(row.AverageRating.HasValue ? $"{row.AverageRating.Value:F1} / 5 ({row.FeedbackCount})" : "No ratings (0)")
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    @if (isOrganiser)
+                    {
+                        <a asp-action="OrganiserDashboard" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-primary flex-fill">Manage</a>
+                        if (ev.Status is not "Cancelled" and not "Completed")
+                        {
+                            <a asp-action="Edit" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-secondary flex-fill">Edit</a>
+                        }
+                    }
+                    else if (isTrainer)
+                    {
+                        <a asp-controller="Materials" asp-action="Index" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-primary flex-fill">Materials</a>
+                        <a asp-controller="Feedback" asp-action="Summary" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-secondary flex-fill">Feedback</a>
+                    }
+                    else
+                    {
+                        if (ev.Status != "Draft")
+                        {
+                            <a asp-action="Details" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-primary flex-fill">View</a>
+                        }
+                        <a asp-controller="Attendance" asp-action="Index" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-secondary flex-fill">Check-in</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
 </div>

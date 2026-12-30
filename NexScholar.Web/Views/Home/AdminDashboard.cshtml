@@ -25,7 +25,7 @@
 
 <h3 class="mb-3">Platform overview</h3>
 
-<div class="row g-3 mb-4">
+<div class="row g-2 g-md-3 mb-4">
     <div class="col-6 col-lg-3">
         <div class="card shadow-sm h-100">
             <div class="card-body">
@@ -70,16 +70,16 @@
         @foreach (var kv in Model.StatusCounts)
         {
             int pct = Model.TotalWorkshops > 0 ? (int)Math.Round(kv.Value * 100.0 / Model.TotalWorkshops) : 0;
-            <div class="row align-items-center mb-2 small">
-                <div class="col-4 col-md-2">
+            <div class="row align-items-center g-2 mb-2 small">
+                <div class="col-4 col-sm-3 col-md-2">
                     <span class="badge @BarClass(kv.Key)">@kv.Key</span>
                 </div>
-                <div class="col-6 col-md-9">
+                <div class="col-6 col-sm-7 col-md-9">
                     <div class="progress" style="height: 8px;">
                         <div class="progress-bar @BarClass(kv.Key)" style="width: @pct%"></div>
                     </div>
                 </div>
-                <div class="col-2 col-md-1 text-end fw-semibold">@kv.Value</div>
+                <div class="col-2 col-sm-2 col-md-1 text-end fw-semibold">@kv.Value</div>
             </div>
         }
     </div>
@@ -87,7 +87,9 @@
 
 <div class="card shadow-sm">
     <div class="card-header bg-white fw-semibold">Cross-event review</div>
-    <div class="table-responsive">
+
+    @* Desktop / tablet full table *@
+    <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
@@ -139,5 +141,50 @@
                 }
             </tbody>
         </table>
+    </div>
+
+    @* Mobile stacked list showing all cross-event metrics without hiding any column *@
+    <div class="list-group list-group-flush d-md-none">
+        @if (!Model.Events.Any())
+        {
+            <div class="list-group-item text-center text-muted py-4">No workshops found.</div>
+        }
+        @foreach (var row in Model.Events)
+        {
+            var ev = row.Event;
+            <div class="list-group-item py-3">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <div class="fw-semibold text-break">@ev.Title</div>
+                    <span class="badge @StatusBadge(ev) flex-shrink-0">@ev.Status</span>
+                </div>
+                <div class="small text-muted mb-2">
+                    @ev.EventDate.ToString("dd MMM yyyy") &middot; @(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")
+                </div>
+                <div class="small text-break mb-2">
+                    <div><span class="text-muted">Organiser:</span> @(ev.Organiser?.FullName ?? "-")</div>
+                    <div><span class="text-muted">Trainer:</span> @(ev.Trainer?.FullName ?? "Unassigned")</div>
+                </div>
+                <div class="row g-2 small">
+                    <div class="col-4">
+                        <div class="text-muted">Confirmed</div>
+                        <div class="fw-semibold">@row.ConfirmedCount / @ev.Capacity</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted">Held / Queue</div>
+                        <div class="fw-semibold">@row.HeldCount / @row.QueuedCount</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted">Attended</div>
+                        <div class="fw-semibold">@row.AttendedCount</div>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-muted">Rating:</span>
+                        <span class="fw-semibold">
+                            @(row.AverageRating.HasValue ? $"{row.AverageRating.Value:F1} / 5 ({row.FeedbackCount})" : "-")
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>
