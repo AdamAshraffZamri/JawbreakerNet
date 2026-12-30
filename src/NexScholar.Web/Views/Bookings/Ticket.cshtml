@@ -1,0 +1,37 @@
+@model Booking
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    var ev = Store.Event(Model.EventId)!;
+    ViewData["Title"] = "QR ticket";
+    var attendance = Store.AttendanceFor(Model.BookingId);
+}
+<div class="row justify-content-center">
+    <div class="col-sm-9 col-md-6 col-lg-4">
+        <div class="card shadow text-center">
+            <div class="card-header bg-primary text-white">
+                <div class="small">NexScholar ticket</div>
+                <div class="fw-semibold">@ev.Title</div>
+            </div>
+            <div class="card-body">
+                <img src="@ViewBag.Qr" alt="QR code for ticket @Model.QrToken" class="img-fluid border rounded" />
+                <p class="h4 font-monospace mt-3 mb-0">@Model.QrToken</p>
+                <p class="small text-body-secondary">Ticket code (for manual check-in)</p>
+                <p class="mb-1 fw-semibold">@Store.NameOf(Model.ParticipantId)</p>
+                <p class="small text-body-secondary mb-2">@ev.EventDate.ToString("ddd, d MMM yyyy") &middot; @ev.StartTime.ToString("h:mm tt") &middot; @Ui.Where(ev)</p>
+                @if (attendance != null)
+                {
+                    <div class="alert alert-success py-2 mb-0">Checked in at @Format.Time(attendance.CheckedInAt)</div>
+                }
+                else
+                {
+                    <div class="alert alert-light border py-2 mb-0 small">Show this QR code to the organiser at the door.</div>
+                }
+            </div>
+            <div class="card-footer small text-body-secondary text-break">
+                Prototype: the QR holds the organiser's check-in link. To act out a scan, open it in a browser logged in as the organiser:<br />
+                <a href="@ViewBag.CheckInLink">@ViewBag.CheckInLink</a>
+            </div>
+        </div>
+        <a class="btn btn-link w-100" asp-action="Details" asp-route-id="@Model.BookingId">Back to booking</a>
+    </div>
+</div>

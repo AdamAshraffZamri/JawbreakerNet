@@ -1,0 +1,29 @@
+@model Certificate
+@{
+    var ev = (Event)ViewBag.Event;
+    ViewData["Title"] = "Certificate";
+}
+<div class="d-print-none d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a class="btn btn-link px-0" asp-action="Details" asp-route-id="@Model.BookingId">Back to booking</a>
+    <div class="small text-body-secondary">To save as PDF, use your browser's Print (Ctrl+P) and choose "Save as PDF".</div>
+</div>
+<div class="card border-primary border-3 shadow mx-auto text-center">
+    <div class="card-body p-4 p-md-5">
+        <p class="text-uppercase text-primary fw-semibold small mb-1">NexScholar Sdn. Bhd.</p>
+        <h1 class="display-6 mb-4">Certificate of Participation</h1>
+        <p class="mb-1">This certifies that</p>
+        <p class="h2 fw-semibold mb-3">@ViewBag.Holder</p>
+        <p class="mb-1">attended and completed the workshop</p>
+        <p class="h4 mb-1">@ev.Title</p>
+        <p class="text-body-secondary">on @ev.EventDate.ToString("d MMMM yyyy"), led by @ViewBag.Trainer</p>
+        <div class="row mt-5 small">
+            <div class="col-6 text-start">
+                <div class="border-top pt-1">Issued @Model.IssuedAt.ToString("d MMMM yyyy")</div>
+            </div>
+            <div class="col-6 text-end">
+                <div class="border-top pt-1">Verification ID: <strong class="font-monospace">@Model.CertificateCode</strong></div>
+            </div>
+        </div>
+        <p class="small text-body-secondary mt-3 mb-0 text-break">Verify at @ViewBag.VerifyUrl</p>
+    </div>
+</div>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - NexPay Sandbox</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-dark-subtle min-vh-100">
+    <nav class="navbar bg-dark" data-bs-theme="dark">
+        <div class="container">
+            <span class="navbar-brand">NexPay <span class="badge text-bg-warning">Sandbox</span></span>
+            <span class="navbar-text small">Simulated payment gateway</span>
+        </div>
+    </nav>
+    <main class="container py-4"><div class="row justify-content-center"><div class="col-md-8 col-lg-6">
+        <div class="alert alert-warning small py-2">
+            Separate payment service (M4). In the real system this runs as <strong>NexScholar.PaymentGateway</strong>. No real money is charged.
+        </div>
+        @RenderBody()
+    </div></div></main>
+</body>
+</html>

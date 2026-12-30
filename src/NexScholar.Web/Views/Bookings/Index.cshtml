@@ -1,0 +1,32 @@
+@model List<Booking>
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    ViewData["Title"] = "My Bookings";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">My Bookings</h1>
+    <a class="btn btn-outline-primary btn-sm" asp-controller="Workshops" asp-action="Index">Find workshops</a>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">You have no bookings yet. <a asp-controller="Workshops" asp-action="Index">Browse workshops</a>.</div>
+}
+<div class="list-group shadow-sm">
+    @foreach (var b in Model)
+    {
+        var ev = Store.Event(b.EventId)!;
+        var (text, css) = NextStep.For(b, Store);
+        <a class="list-group-item list-group-item-action py-3" asp-action="Details" asp-route-id="@b.BookingId">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <div class="fw-semibold">@ev.Title</div>
+                    <small class="text-body-secondary">@ev.EventDate.ToString("ddd, d MMM yyyy") &middot; @Format.Fee(ev.Fee) &middot; @b.BookingRef</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge @Ui.Badge(b.Status)">@Ui.Label(b.Status)</span>
+                    <div class="small text-@css-emphasis mt-1">Next: @text</div>
+                </div>
+            </div>
+        </a>
+    }
+</div>

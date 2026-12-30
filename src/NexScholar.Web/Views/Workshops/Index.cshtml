@@ -1,0 +1,85 @@
+@model List<Event>
+@inject NexScholar.Web.Data.MockDataStore Store
+@{
+    ViewData["Title"] = "Workshops";
+    var trainers = (List<User>)ViewBag.Trainers;
+}
+<h1 class="h4">Workshops</h1>
+<form method="get" class="card card-body shadow-sm mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small" for="q">Search</label>
+            <input id="q" name="q" value="@ViewBag.Q" class="form-control" placeholder="Title or topic" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small" for="trainer">Trainer</label>
+            <select id="trainer" name="trainer" class="form-select">
+                <option value="">Any trainer</option>
+                @foreach (var t in trainers)
+                {
+                    <option value="@t.UserId" selected="@(ViewBag.Trainer == t.UserId)">@t.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="price">Price</label>
+            <select id="price" name="price" class="form-select">
+                <option value="">Free and paid</option>
+                <option value="free" selected="@(ViewBag.Price == "free")">Free</option>
+                <option value="paid" selected="@(ViewBag.Price == "paid")">Paid</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2 align-items-center">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="open" name="open" value="true" checked="@((bool)ViewBag.Open)" />
+                <label class="form-check-label small" for="open">Open registration only</label>
+            </div>
+            <button class="btn btn-primary ms-auto">Search</button>
+        </div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">
+        No workshops found. <a asp-action="Index">Clear filters</a>
+    </div>
+}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    @foreach (var e in Model)
+    {
+        var available = Store.AvailableSeats(e);
+        var queue = Store.Queue(e.EventId).Count;
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <span class="badge @Ui.Badge(e.Status)">@Ui.Label(e.Status)</span>
+                        <span class="fw-semibold">@Format.Fee(e.Fee)</span>
+                    </div>
+                    <h2 class="h6 card-title">@e.Title</h2>
+                    <p class="small text-body-secondary mb-2">
+                        @e.EventDate.ToString("ddd, d MMM yyyy") &middot; @e.StartTime.ToString("h:mm tt")<br />
+                        @e.DeliveryMode &middot; @Ui.Where(e)<br />
+                        Trainer: @Store.NameOf(e.TrainerId)
+                    </p>
+                    @if (e.Status == EventStatus.Published)
+                    {
+                        @if (available > 0)
+                        {
+                            <span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle">@available of @e.Capacity seats left</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-danger-subtle text-danger-emphasis border border-danger-subtle">Workshop full</span>
+                            @if (!e.IsFree) { <span class="badge text-bg-info-subtle text-info-emphasis border border-info-subtle">@queue in queue</span> }
+                        }
+                    }
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@e.EventId">View details</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

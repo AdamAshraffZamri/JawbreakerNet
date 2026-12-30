@@ -1,0 +1,120 @@
+@model Event
+@inject NexScholar.Web.Data.MockDataStore Store
+@inject ReportService Reports
+@{
+    ViewData["Title"] = Model.Title;
+    var bookings = Store.BookingsFor(Model.EventId).ToList();
+    var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).OrderBy(b => b.ConfirmedAt).ToList();
+    var held = bookings.Where(b => b.Status == BookingStatus.Held).ToList();
+    var queue = Store.Queue(Model.EventId);
+    var others = bookings.Except(confirmed).Except(held).Except(queue).OrderByDescending(b => b.CreatedAt).ToList();
+    var (received, refunded, failed) = Reports.Money(Model.EventId);
+    int attended = confirmed.Count(b => Store.AttendanceFor(b.BookingId) != null);
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a asp-action="Index">My workshops</a></li><li class="breadcrumb-item active">@Model.Title</li></ol></nav>
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="h4 mb-1">@Model.Title <span class="badge @Ui.Badge(Model.Status) fs-6 align-middle">@Ui.Label(Model.Status)</span></h1>
+        <div class="small text-body-secondary">@Model.EventDate.ToString("ddd, d MMM yyyy") &middot; @Model.StartTime.ToString("h:mm tt")-@Model.EndTime.ToString("h:mm tt") &middot; @Ui.Where(Model) &middot; @Format.Fee(Model.Fee) &middot; Trainer: @Store.NameOf(Model.TrainerId) &middot; Deadline @Format.DateTime(Model.RegistrationDeadline)</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+        @if (Model.Status is not (EventStatus.Cancelled or EventStatus.Completed))
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@Model.EventId">Edit</a>
+        }
+        @if (Model.Status == EventStatus.Draft)
+        {
+            <form method="post" asp-action="Publish" asp-route-id="@Model.EventId"><button class="btn btn-primary btn-sm">Publish</button></form>
+        }
+        @if (Model.Status == EventStatus.Published)
+        {
+            <form method="post" asp-action="Close" asp-route-id="@Model.EventId"><button class="btn btn-warning btn-sm">Close registration</button></form>
+        }
+        @if (Model.Status is EventStatus.Published or EventStatus.Closed)
+        {
+            <a class="btn btn-outline-primary btn-sm" asp-controller="CheckIn" asp-action="Index" asp-route-id="@Model.EventId">Check-in</a>
+            <button class="btn btn-danger btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#cancelBox" aria-expanded="false" aria-controls="cancelBox">Cancel workshop</button>
+        }
+    </div>
+</div>
+@if (Model.Status == EventStatus.Cancelled) { <div class="alert alert-danger"><strong>Cancelled.</strong> @Model.CancellationReason</div> }
+<div class="collapse mb-3" id="cancelBox">
+    <form method="post" asp-action="Cancel" asp-route-id="@Model.EventId" class="card card-body border-danger">
+        <label class="form-label" for="reason">Reason for cancelling (shown to participants)</label>
+        <textarea class="form-control mb-2" id="reason" name="reason" rows="2" required></textarea>
+        <p class="small text-body-secondary">All bookings, holds and queue entries are cancelled. Paid ones are refunded in full automatically.</p>
+        <button class="btn btn-danger align-self-start">Confirm cancellation</button>
+    </form>
+</div>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Confirmed</div><div class="h4 mb-0">@confirmed.Count</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">On hold</div><div class="h4 mb-0">@held.Count</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">In queue</div><div class="h4 mb-0">@queue.Count</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Checked in</div><div class="h4 mb-0">@attended</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Received</div><div class="h5 mb-0">@Format.Money(received)</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Net</div><div class="h5 mb-0">@Format.Money(received - refunded)</div><div class="small">@Format.Money(refunded) refunded@(failed > 0 ? $", {failed} failed" : "")</div></div></div></div>
+</div>
+<div class="card shadow-sm mb-4"><div class="card-body"><partial name="_SeatBar" model="(Model.Capacity, confirmed.Count, held.Count)" /></div></div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <h2 class="h6">On hold and queue</h2>
+        <div class="card shadow-sm mb-4">
+            <table class="table table-sm mb-0 small">
+                <thead class="table-light"><tr><th>#</th><th>Participant</th><th>Status</th><th>Payment</th></tr></thead>
+                <tbody>
+                    @foreach (var b in held)
+                    {
+                        var h = Store.ActiveHold(b.BookingId);
+                        <tr><td>-</td><td>@Store.NameOf(b.ParticipantId)</td><td><span class="badge @Ui.Badge(b.Status)">Held</span> until @(h != null ? Format.Time(h.ExpiresAt) : "-")</td><td>@Store.PaymentFor(b.BookingId)?.Status</td></tr>
+                    }
+                    @for (int i = 0; i < queue.Count; i++)
+                    {
+                        var b = queue[i];
+                        <tr><td>@(i + 1)</td><td>@Store.NameOf(b.ParticipantId)</td><td><span class="badge @Ui.Badge(b.Status)">Queued</span> @Format.Time(b.QueuedAt!.Value)</td><td>@Store.PaymentFor(b.BookingId)?.Status</td></tr>
+                    }
+                    @if (held.Count + queue.Count == 0) { <tr><td colspan="4" class="text-body-secondary">Nobody on hold or in the queue.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <h2 class="h6">Other bookings (ended)</h2>
+        <div class="card shadow-sm">
+            <table class="table table-sm mb-0 small">
+                <thead class="table-light"><tr><th>Participant</th><th>Status</th><th>Payment</th><th>Refund</th></tr></thead>
+                <tbody>
+                    @foreach (var b in others)
+                    {
+                        var r = Store.RefundsFor(b.BookingId).FirstOrDefault();
+                        <tr><td>@Store.NameOf(b.ParticipantId)</td><td><span class="badge @Ui.Badge(b.Status)">@Ui.Label(b.Status)</span></td><td>@Store.PaymentFor(b.BookingId)?.Status</td><td>@(r == null ? "-" : $"{r.Reason}: {r.Status}")</td></tr>
+                    }
+                    @if (others.Count == 0) { <tr><td colspan="4" class="text-body-secondary">None.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h6">Confirmed participants (@confirmed.Count)</h2>
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 small">
+                    <thead class="table-light"><tr><th>Participant</th><th>Booking</th><th>Payment</th><th>Check-in</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in confirmed)
+                        {
+                            var p = Store.PaymentFor(b.BookingId);
+                            var a = Store.AttendanceFor(b.BookingId);
+                            <tr>
+                                <td>@Store.NameOf(b.ParticipantId)</td>
+                                <td class="font-monospace">@b.BookingRef</td>
+                                <td>@(p == null ? "Free" : p.Status.ToString())</td>
+                                <td>@(a == null ? "-" : Format.Time(a.CheckedInAt))</td>
+                            </tr>
+                        }
+                        @if (confirmed.Count == 0) { <tr><td colspan="4" class="text-body-secondary">No confirmed bookings yet.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

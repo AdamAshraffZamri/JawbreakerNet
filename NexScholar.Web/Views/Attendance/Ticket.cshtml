@@ -1,0 +1,35 @@
+﻿@model NexScholar.Web.Models.Booking?
+@{
+    ViewData["Title"] = "My QR Ticket";
+    var qrBase64 = ViewBag.QrBase64 as string;
+}
+
+<h3 class="mb-3">My QR Ticket</h3>
+
+@if (Model == null)
+{
+    <div class="alert alert-warning">You don't have a confirmed booking yet.</div>
+}
+else
+{
+    <div class="card shadow-sm" style="max-width: 460px;">
+        <div class="card-body text-center p-4">
+            <h5 class="fw-bold mb-1">@Model.Event?.Title</h5>
+            <p class="text-muted small mb-3">@Model.Event?.Venue • @Model.Event?.EventDate.ToLocalTime().ToString("dd MMM yyyy")</p>
+
+            @* render QR terus dari base64 string *@
+            @if (!string.IsNullOrEmpty(qrBase64))
+            {
+                <img src="data:image/png;base64,@qrBase64" alt="QR Ticket" class="img-fluid border rounded p-2 mb-3" style="max-width: 240px;" />
+            }
+
+            <div class="mb-2">
+                <span class="badge bg-light text-dark border">@Model.BookingRef</span>
+                <span class="badge @(Model.Attendance != null ? "bg-success" : "bg-secondary") ms-1">
+                    @(Model.Attendance != null ? "Checked In" : "Not Checked In")
+                </span>
+            </div>
+            <p class="small text-muted mb-0">Token: <code>@Model.QrToken</code></p>
+        </div>
+    </div>
+}

@@ -1,0 +1,88 @@
+@model EventInput
+@{
+    var isNew = Model.EventId == null;
+    var ev = ViewBag.Event as Event;
+    ViewData["Title"] = isNew ? "Create workshop" : "Edit workshop";
+    var trainers = (List<User>)ViewBag.Trainers;
+    bool isDraft = ev == null || ev.Status == EventStatus.Draft;
+}
+<h1 class="h4">@ViewData["Title"]</h1>
+<form method="post" class="card shadow-sm">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="TrainerId" class="form-label"></label>
+                <select asp-for="TrainerId" class="form-select">
+                    <option value="">Not assigned yet</option>
+                    @foreach (var t in trainers) { <option value="@t.UserId">@t.FullName</option> }
+                </select>
+                <span asp-validation-for="TrainerId" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="EventDate" class="form-label"></label>
+                <input asp-for="EventDate" type="date" class="form-control" />
+                <span asp-validation-for="EventDate" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="StartTime" class="form-label"></label>
+                <input asp-for="StartTime" type="time" class="form-control" />
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="EndTime" class="form-label"></label>
+                <input asp-for="EndTime" type="time" class="form-control" />
+                <span asp-validation-for="EndTime" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DeliveryMode" class="form-label"></label>
+                <select asp-for="DeliveryMode" asp-items="Html.GetEnumSelectList<DeliveryMode>()" class="form-select"></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Venue" class="form-label"></label>
+                <input asp-for="Venue" class="form-control" placeholder="For physical or hybrid" />
+                <span asp-validation-for="Venue" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MeetingUrl" class="form-label"></label>
+                <input asp-for="MeetingUrl" class="form-control" placeholder="For online or hybrid" />
+                <span asp-validation-for="MeetingUrl" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Fee" class="form-label"></label>
+                <input asp-for="Fee" class="form-control" step="0.01" min="0" />
+                <span asp-validation-for="Fee" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Capacity" class="form-label"></label>
+                <input asp-for="Capacity" class="form-control" min="1" />
+                <span asp-validation-for="Capacity" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="RegistrationDeadline" class="form-label"></label>
+                <input asp-for="RegistrationDeadline" type="datetime-local" class="form-control" />
+                <span asp-validation-for="RegistrationDeadline" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2 justify-content-end">
+        <a class="btn btn-link" asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@Model.EventId">Cancel</a>
+        @if (isDraft)
+        {
+            <button class="btn btn-outline-primary" name="Publish" value="false">Save as draft</button>
+            <button class="btn btn-primary" name="Publish" value="true">Publish</button>
+        }
+        else
+        {
+            <button class="btn btn-primary" name="Publish" value="false">Save changes</button>
+        }
+    </div>
+</form>

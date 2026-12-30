@@ -5,10 +5,18 @@ namespace NexScholar.Web.Data;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) {}
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
     public DbSet<Role> Roles => Set<Role>();//set method
     public DbSet<User> Users => Set<User>();//set method
     public DbSet<Notification> Notifications => Set<Notification>();//set method
+
+    // Module 6 (dengan temporary Event/Booking stubs for M2/M3)
+    public DbSet<Event> Events => Set<Event>();
+    public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<Material> Materials => Set<Material>();
+    public DbSet<Attendance> Attendances => Set<Attendance>();
+    public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<Certificate> Certificates => Set<Certificate>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +47,47 @@ public class AppDbContext : DbContext
             .WithMany(y => y.Notifications)
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);//cascade delete sebab kalau user delete, notification dia pun delete
+        });
+
+        // Module 6 (dengan temporary Event/Booking stubs for M2/M3)
+        modelBuilder.Entity<Event>(e =>
+        {
+            e.HasOne(x => x.Organiser).WithMany().HasForeignKey(x => x.OrganiserId).OnDelete(DeleteBehavior.Restrict);//restrict delete sebab it protects important past history 
+            e.HasOne(x => x.Trainer).WithMany().HasForeignKey(x => x.TrainerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Booking>(e =>
+        {
+            e.HasIndex(x => x.BookingRef).IsUnique();
+            e.HasIndex(x => x.QrToken).IsUnique();
+            e.HasOne(x => x.Event).WithMany(y => y.Bookings).HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Participant).WithMany().HasForeignKey(x => x.ParticipantId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Material>(e =>
+        {
+            e.HasOne(x => x.Event).WithMany(y => y.Materials).HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Uploader).WithMany().HasForeignKey(x => x.UploadedBy).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Attendance>(e =>
+        {
+            e.HasIndex(x => x.BookingId).IsUnique();
+            e.HasOne(x => x.Booking).WithOne(y => y.Attendance).HasForeignKey<Attendance>(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Scanner).WithMany().HasForeignKey(x => x.ScannedBy).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Feedback>(e =>
+        {
+            e.HasIndex(x => x.BookingId).IsUnique();
+            e.HasOne(x => x.Booking).WithOne(y => y.Feedback).HasForeignKey<Feedback>(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Certificate>(e =>
+        {
+            e.HasIndex(x => x.CertificateCode).IsUnique();
+            e.HasIndex(x => x.BookingId).IsUnique();
+            e.HasOne(x => x.Booking).WithOne(y => y.Certificate).HasForeignKey<Certificate>(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
