@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Models;
 
 namespace NexScholar.Web.Data;
@@ -23,11 +23,18 @@ public static class Module6SeedData
             OrganiserId = organiser.UserId,
             TrainerId = trainer.UserId,
             Title = "Research Writing Masterclass",
-            EventDate = DateTime.UtcNow.AddDays(3),
+            Description = "Practical workshop on structuring journal papers, abstracts, and literature reviews.",
+            EventDate = DateTime.UtcNow.Date.AddDays(3),
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(17, 0, 0),
             DeliveryMode = "Physical",
             Venue = "Dewan Seminar UTM",
             Fee = 50.00m,
-            Status = "Published"
+            Currency = "MYR",
+            Capacity = 30,
+            RegistrationDeadline = DateTime.UtcNow.AddDays(2),
+            Status = "Published",
+            CreatedAt = DateTime.UtcNow.AddDays(-5)
         };
         context.Events.Add(ev);
         await context.SaveChangesAsync();

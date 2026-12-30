@@ -1,0 +1,215 @@
+@model NexScholar.Web.ViewModels.EventDetailsViewModel
+@{
+    var ev = Model.Event;
+    ViewData["Title"] = ev.Title;
+
+    string FormatTime(TimeSpan ts) => DateTime.Today.Add(ts).ToString("h:mm tt");
+
+    string statusLabel = ev.Status switch
+    {
+        "Published" when Model.IsOpen => "Open",
+        "Published" or "Closed" => "Registration closed",
+        "Cancelled" => "Cancelled",
+        "Completed" => "Completed",
+        _ => ev.Status
+    };
+
+    string statusBadge = ev.Status switch
+    {
+        "Published" when Model.IsOpen => "bg-success",
+        "Published" or "Closed" => "bg-warning text-dark",
+        "Cancelled" => "bg-danger",
+        "Completed" => "bg-primary",
+        _ => "bg-secondary"
+    };
+
+    int confirmedPct = ev.Capacity > 0 ? (int)Math.Round(Model.ConfirmedCount * 100.0 / ev.Capacity) : 0;
+    int heldPct = ev.Capacity > 0 ? (int)Math.Round(Model.HeldCount * 100.0 / ev.Capacity) : 0;
+    if (confirmedPct + heldPct > 100) heldPct = Math.Max(0, 100 - confirmedPct);
+
+    var deadlineLocal = DateTime.SpecifyKind(ev.RegistrationDeadline, DateTimeKind.Utc).ToLocalTime();
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-action="Index">Workshops</a></li>
+        <li class="breadcrumb-item active">@ev.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="mb-2">
+                    <span class="badge @statusBadge">@statusLabel</span>
+                </div>
+                <h3 class="mb-2">@ev.Title</h3>
+
+                @if (!string.IsNullOrWhiteSpace(ev.Description))
+                {
+                    <p class="text-muted mb-4">@ev.Description</p>
+                }
+
+                @if (ev.Status == "Cancelled" && !string.IsNullOrWhiteSpace(ev.CancellationReason))
+                {
+                    <div class="alert alert-danger">
+                        <strong>Workshop Cancelled:</strong> @ev.CancellationReason
+                    </div>
+                }
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Trainer</dt>
+                    <dd class="col-sm-8">@(ev.Trainer?.FullName ?? "TBA")</dd>
+
+                    <dt class="col-sm-4 text-muted">Date</dt>
+                    <dd class="col-sm-8">@ev.EventDate.ToString("dddd, dd MMMM yyyy")</dd>
+
+                    <dt class="col-sm-4 text-muted">Time</dt>
+                    <dd class="col-sm-8">@FormatTime(ev.StartTime) to @FormatTime(ev.EndTime)</dd>
+
+                    <dt class="col-sm-4 text-muted">Delivery</dt>
+                    <dd class="col-sm-8">@ev.DeliveryMode</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(ev.Venue))
+                    {
+                        <dt class="col-sm-4 text-muted">Venue</dt>
+                        <dd class="col-sm-8">@ev.Venue</dd>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(ev.MeetingUrl))
+                    {
+                        <dt class="col-sm-4 text-muted">Online Meeting</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.UserActiveBooking?.Status == "Confirmed" || User.IsInRole("Organiser") || User.IsInRole("Trainer") || User.IsInRole("Administrator"))
+                            {
+                                <a href="@ev.MeetingUrl" target="_blank" rel="noopener">@ev.MeetingUrl</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Meeting link available after booking confirmation</span>
+                            }
+                        </dd>
+                    }
+
+                    <dt class="col-sm-4 text-muted">Fee</dt>
+                    <dd class="col-sm-8 fw-semibold">@(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")</dd>
+
+                    <dt class="col-sm-4 text-muted">Capacity</dt>
+                    <dd class="col-sm-8">@ev.Capacity seats</dd>
+
+                    <dt class="col-sm-4 text-muted">Registration deadline</dt>
+                    <dd class="col-sm-8">@deadlineLocal.ToString("dd MMM yyyy, h:mm tt")</dd>
+
+                    <dt class="col-sm-4 text-muted">Organiser</dt>
+                    <dd class="col-sm-8">@(ev.Organiser?.FullName ?? "-")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h6 class="fw-semibold mb-2">Seats</h6>
+                <div class="progress mb-2" style="height: 10px;">
+                    <div class="progress-bar bg-success" style="width: @confirmedPct%"></div>
+                    <div class="progress-bar bg-warning" style="width: @heldPct%"></div>
+                </div>
+                <div class="small text-muted mb-3">
+                    <span class="me-2"><span class="badge bg-success">&nbsp;</span> @Model.ConfirmedCount confirmed</span>
+                    <span class="me-2"><span class="badge bg-warning">&nbsp;</span> @Model.HeldCount on hold</span>
+                    <span>@Model.AvailableSeats free of @ev.Capacity</span>
+                </div>
+
+                @if (ev.Fee > 0 && (Model.AvailableSeats == 0 || Model.QueuedCount > 0))
+                {
+                    <div class="small text-muted mb-3">
+                        FIFO queue: <strong>@Model.QueuedCount</strong> waiting
+                    </div>
+                }
+
+                <hr />
+
+                @if (!Model.IsOpen)
+                {
+                    <div class="mb-2">
+                        <span class="badge @statusBadge">@statusLabel</span>
+                    </div>
+                    <button type="button" class="btn btn-secondary w-100" disabled>Registration unavailable</button>
+                }
+                else if (Model.UserActiveBooking != null)
+                {
+                    <div class="mb-2 small">
+                        You already have a booking:
+                        <span class="badge bg-primary">@Model.UserActiveBooking.Status</span>
+                    </div>
+                    <a asp-controller="Registration" asp-action="Index" class="btn btn-primary w-100 mb-2">View My Bookings</a>
+                    <button type="button" class="btn btn-outline-secondary w-100" disabled>Already registered</button>
+                }
+                else if (!Model.IsAuthenticated)
+                {
+                    <p class="small text-muted mb-2">Sign in as a Participant to register for this workshop.</p>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-primary w-100">Log in to register</a>
+                }
+                else if (!Model.IsParticipant)
+                {
+                    <div class="alert alert-light border small mb-0">
+                        Only Participant accounts can register for workshops.
+                    </div>
+                }
+                else if (Model.AvailableSeats > 0)
+                {
+                    if (ev.Fee == 0)
+                    {
+                        <form asp-controller="Registration" asp-action="Register" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="eventId" value="@ev.EventId" />
+                            <button type="submit" class="btn btn-primary w-100">Register (Free)</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-controller="Registration" asp-action="Register" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="eventId" value="@ev.EventId" />
+                            <button type="submit" class="btn btn-primary w-100">Book Seat (@ev.Currency @ev.Fee.ToString("N2"))</button>
+                        </form>
+                        <div class="form-text mt-2">Seat will be held for 10 minutes while you complete checkout.</div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-warning py-2 small mb-2">
+                        <strong>Workshop Full</strong>
+                        @if (ev.Fee > 0)
+                        {
+                            <span> &middot; @Model.QueuedCount currently in FIFO queue.</span>
+                        }
+                    </div>
+
+                    if (ev.Fee > 0)
+                    {
+                        <a asp-controller="Queue" asp-action="JoinQueue" asp-route-eventId="@ev.EventId" class="btn btn-outline-primary w-100">
+                            Join Queue (@ev.Currency @ev.Fee.ToString("N2"))
+                        </a>
+                        <div class="form-text mt-2">Pre-paid FIFO queue. Automatic promotion or full refund if unplaced.</div>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-secondary w-100" disabled>Workshop Full (No queue for free events)</button>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,151 @@
+@model NexScholar.Web.ViewModels.EventManageListViewModel
+@{
+    bool isOrganiser = Model.RoleName == "Organiser";
+    bool isTrainer = Model.RoleName == "Trainer";
+    ViewData["Title"] = isTrainer ? "My Assigned Workshops" : (isOrganiser ? "My Workshops" : "All Workshops");
+
+    string StatusBadge(NexScholar.Web.Models.Event ev) => ev.Status switch
+    {
+        "Draft" => "bg-secondary",
+        "Published" when ev.IsRegistrationOpen() => "bg-success",
+        "Published" or "Closed" => "bg-warning text-dark",
+        "Cancelled" => "bg-danger",
+        "Completed" => "bg-primary",
+        _ => "bg-secondary"
+    };
+
+    string StatusText(NexScholar.Web.Models.Event ev) => ev.Status switch
+    {
+        "Published" when ev.IsRegistrationOpen() => "Open",
+        "Published" or "Closed" => "Registration closed",
+        _ => ev.Status
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">@ViewData["Title"]</h3>
+        @if (isTrainer)
+        {
+            <p class="text-muted small mb-0">Upload learning materials for confirmed participants and review anonymous feedback summaries.</p>
+        }
+    </div>
+    @if (isOrganiser)
+    {
+        <a asp-action="Create" class="btn btn-primary">Create workshop</a>
+    }
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Workshop</th>
+                    <th>Date</th>
+                    @if (!isTrainer)
+                    {
+                        <th>Fee</th>
+                        <th>Seats</th>
+                        <th>Queue</th>
+                    }
+                    else
+                    {
+                        <th>Confirmed</th>
+                        <th>Materials &amp; Ratings</th>
+                    }
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Workshops.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            @(isTrainer ? "No workshops assigned to you yet." : "No workshops created yet.")
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in Model.Workshops)
+                {
+                    var ev = row.Event;
+                    <tr>
+                        <td>
+                            @if (isOrganiser)
+                            {
+                                <a asp-action="OrganiserDashboard" asp-route-id="@ev.EventId" class="fw-semibold text-decoration-none">@ev.Title</a>
+                            }
+                            else if (ev.Status != "Draft")
+                            {
+                                <a asp-action="Details" asp-route-id="@ev.EventId" class="fw-semibold text-decoration-none">@ev.Title</a>
+                            }
+                            else
+                            {
+                                <span class="fw-semibold">@ev.Title</span>
+                            }
+                            <div class="small text-muted">
+                                @if (!isTrainer)
+                                {
+                                    <span>Trainer: @(ev.Trainer?.FullName ?? "Not assigned")</span>
+                                }
+                                else
+                                {
+                                    <span>@ev.DeliveryMode &middot; @(ev.Venue ?? "Online")</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-nowrap">@ev.EventDate.ToString("dd MMM yyyy")</td>
+                        @if (!isTrainer)
+                        {
+                            <td class="text-nowrap">@(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")</td>
+                            <td class="text-nowrap">@row.ConfirmedCount + @row.HeldCount held / @ev.Capacity</td>
+                            <td>@row.QueuedCount</td>
+                        }
+                        else
+                        {
+                            <td>@row.ConfirmedCount confirmed</td>
+                            <td class="small text-muted">
+                                @row.MaterialsCount material(s) &middot;
+                                @(row.AverageRating.HasValue ? $"{row.AverageRating.Value:F1} / 5 ({row.FeedbackCount})" : "No ratings (0)")
+                            </td>
+                        }
+                        <td><span class="badge @StatusBadge(ev)">@StatusText(ev)</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (isOrganiser)
+                            {
+                                <a asp-action="OrganiserDashboard" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-primary">Manage</a>
+                                if (ev.Status is not "Cancelled" and not "Completed")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-secondary ms-1">Edit</a>
+                                }
+                            }
+                            else if (isTrainer)
+                            {
+                                <a asp-controller="Materials" asp-action="Index" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-primary">Materials</a>
+                                <a asp-controller="Feedback" asp-action="Summary" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-secondary ms-1">Feedback</a>
+                            }
+                            else
+                            {
+                                if (ev.Status != "Draft")
+                                {
+                                    <a asp-action="Details" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-primary">View</a>
+                                }
+                                <a asp-controller="Attendance" asp-action="Index" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-secondary ms-1">Check-in</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

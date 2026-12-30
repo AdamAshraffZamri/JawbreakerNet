@@ -1,0 +1,317 @@
+@model NexScholar.Web.ViewModels.OrganiserDashboardViewModel
+@{
+    var ev = Model.Event;
+    ViewData["Title"] = ev.Title;
+
+    string FormatTime(TimeSpan ts) => DateTime.Today.Add(ts).ToString("h:mm tt");
+    var deadlineLocal = DateTime.SpecifyKind(ev.RegistrationDeadline, DateTimeKind.Utc).ToLocalTime();
+
+    string statusLabel = ev.Status switch
+    {
+        "Published" when ev.IsRegistrationOpen() => "Open",
+        "Published" or "Closed" => "Registration closed",
+        _ => ev.Status
+    };
+
+    string statusBadge = ev.Status switch
+    {
+        "Draft" => "bg-secondary",
+        "Published" when ev.IsRegistrationOpen() => "bg-success",
+        "Published" or "Closed" => "bg-warning text-dark",
+        "Cancelled" => "bg-danger",
+        "Completed" => "bg-primary",
+        _ => "bg-secondary"
+    };
+
+    int confirmedPct = ev.Capacity > 0 ? (int)Math.Round(Model.ConfirmedCount * 100.0 / ev.Capacity) : 0;
+    int heldPct = ev.Capacity > 0 ? (int)Math.Round(Model.HeldCount * 100.0 / ev.Capacity) : 0;
+    if (confirmedPct + heldPct > 100) heldPct = Math.Max(0, 100 - confirmedPct);
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-action="Manage">My Workshops</a></li>
+        <li class="breadcrumb-item active">@ev.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h3 class="mb-0">@ev.Title</h3>
+            <span class="badge @statusBadge">@statusLabel</span>
+        </div>
+        <div class="text-muted small">
+            @ev.EventDate.ToString("ddd, dd MMM yyyy") &middot;
+            @FormatTime(ev.StartTime)–@FormatTime(ev.EndTime) &middot;
+            @ev.DeliveryMode &middot;
+            @(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}") &middot;
+            Trainer: @(ev.Trainer?.FullName ?? "Not assigned") &middot;
+            Deadline: @deadlineLocal.ToString("dd MMM yyyy, h:mm tt")
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (ev.Status is not "Cancelled" and not "Completed")
+        {
+            <a asp-action="Edit" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-secondary">Edit</a>
+        }
+
+        @if (ev.Status == "Draft")
+        {
+            <form asp-action="Publish" asp-route-id="@ev.EventId" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-success">Publish</button>
+            </form>
+        }
+
+        @if (ev.Status == "Published")
+        {
+            <form asp-action="CloseRegistration" asp-route-id="@ev.EventId" method="post" class="d-inline"
+                  onsubmit="return confirm('Close registration for this workshop? Any queued participants will be marked unplaced.');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-warning">Close registration</button>
+            </form>
+        }
+
+        @if (ev.Status != "Draft")
+        {
+            <a asp-controller="Attendance" asp-action="Index" asp-route-eventId="@ev.EventId" class="btn btn-sm btn-outline-primary">Check-in</a>
+        }
+
+        @if (ev.Status is not "Cancelled" and not "Completed")
+        {
+            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#cancelWorkshopModal">
+                Cancel workshop
+            </button>
+        }
+    </div>
+</div>
+
+@if (ev.Status == "Cancelled" && !string.IsNullOrWhiteSpace(ev.CancellationReason))
+{
+    <div class="alert alert-danger mb-3">
+        <strong>Cancelled:</strong> @ev.CancellationReason
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Confirmed</div>
+                <div class="fs-4 fw-bold">@Model.ConfirmedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">On hold</div>
+                <div class="fs-4 fw-bold">@Model.HeldCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">In queue</div>
+                <div class="fs-4 fw-bold">@Model.QueuedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Checked in</div>
+                <div class="fs-4 fw-bold">@Model.CheckedInCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Received (est.)</div>
+                <div class="fs-5 fw-bold">@ev.Currency @Model.EstimatedReceived.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Net (est.)</div>
+                <div class="fs-5 fw-bold">@ev.Currency @Model.EstimatedNet.ToString("N2")</div>
+                <div class="small text-muted">@ev.Currency @Model.EstimatedRefunded.ToString("N2") refunded</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-3">
+        <div class="progress mb-2" style="height: 10px;">
+            <div class="progress-bar bg-success" style="width: @confirmedPct%"></div>
+            <div class="progress-bar bg-warning" style="width: @heldPct%"></div>
+        </div>
+        <div class="small text-muted">
+            <span class="me-3"><span class="badge bg-success">&nbsp;</span> @Model.ConfirmedCount confirmed</span>
+            <span class="me-3"><span class="badge bg-warning">&nbsp;</span> @Model.HeldCount on hold</span>
+            <span>@Model.AvailableSeats free of @ev.Capacity</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">On hold and queue (@Model.ActiveHoldAndQueueBookings.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Participant</th>
+                            <th>Status</th>
+                            <th>Ref</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.ActiveHoldAndQueueBookings.Any())
+                        {
+                            <tr><td colspan="4" class="text-muted text-center py-3">Nobody on hold or in the queue.</td></tr>
+                        }
+                        else
+                        {
+                            int idx = 1;
+                            foreach (var b in Model.ActiveHoldAndQueueBookings)
+                            {
+                                <tr>
+                                    <td>@(idx++)</td>
+                                    <td>@(b.Participant?.FullName ?? "-")</td>
+                                    <td><span class="badge @(b.Status == "Held" ? "bg-warning text-dark" : "bg-info text-dark")">@b.Status</span></td>
+                                    <td class="small text-muted">@b.BookingRef</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Other bookings (ended) (@Model.EndedBookings.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Participant</th>
+                            <th>Status</th>
+                            <th>Ref</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.EndedBookings.Any())
+                        {
+                            <tr><td colspan="3" class="text-muted text-center py-3">None.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var b in Model.EndedBookings)
+                            {
+                                <tr>
+                                    <td>@(b.Participant?.FullName ?? "-")</td>
+                                    <td><span class="badge bg-secondary">@b.Status</span></td>
+                                    <td class="small text-muted">@b.BookingRef</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Confirmed participants (@Model.ConfirmedBookings.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Participant</th>
+                            <th>Booking Ref</th>
+                            <th>Check-in</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.ConfirmedBookings.Any())
+                        {
+                            <tr><td colspan="3" class="text-muted text-center py-3">No confirmed participants yet.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var b in Model.ConfirmedBookings)
+                            {
+                                <tr>
+                                    <td>@(b.Participant?.FullName ?? "-")</td>
+                                    <td class="small">@b.BookingRef</td>
+                                    <td>
+                                        @if (b.Attendance != null)
+                                        {
+                                            <span class="badge bg-success">@b.Attendance.CheckedInAt.ToLocalTime().ToString("dd MMM, h:mm tt")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">-</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (ev.Status is not "Cancelled" and not "Completed")
+{
+    <div class="modal fade" id="cancelWorkshopModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-action="CancelWorkshop" asp-route-id="@ev.EventId" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title text-danger">Cancel workshop</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">
+                            Cancelling <strong>@ev.Title</strong> will stop all bookings, mark active bookings as cancelled,
+                            notify affected participants@(ev.Fee > 0 ? ", and initiate automated full refunds" : "").
+                        </p>
+                        <div class="mb-2">
+                            <label for="cancelReason" class="form-label fw-semibold">Reason for cancellation</label>
+                            <textarea id="cancelReason" name="reason" rows="3" class="form-control" required maxlength="500"
+                                      placeholder="Explain why this workshop is being cancelled..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep workshop</button>
+                        <button type="submit" class="btn btn-danger">Confirm cancellation</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

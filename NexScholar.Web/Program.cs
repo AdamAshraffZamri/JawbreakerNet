@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexScholar.Web.Data;
 using NexScholar.Web.Services;
 
@@ -11,6 +12,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.TryAddScoped<IEventRefundHook, NullEventRefundHook>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -39,6 +42,7 @@ app.MapControllerRoute(
 
 await DbInitializer.SeedAsync(app.Services);//seed database
 await Module6SeedData.SeedAsync(app.Services);
+await Module2SeedData.SeedAsync(app.Services);
 
 
 app.Run();

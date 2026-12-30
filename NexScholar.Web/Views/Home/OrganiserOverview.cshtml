@@ -1,0 +1,97 @@
+@model NexScholar.Web.ViewModels.OrganiserOverviewViewModel
+@{
+    ViewData["Title"] = "Organiser Dashboard";
+    string FormatTime(TimeSpan ts) => DateTime.Today.Add(ts).ToString("h:mm tt");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Welcome, @Model.OrganiserName</h3>
+    <a asp-controller="Event" asp-action="Create" class="btn btn-primary">Create workshop</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Workshops</div>
+                <div class="fs-3 fw-bold">@Model.TotalWorkshops</div>
+                <div class="small text-muted">@Model.OpenWorkshops open for registration</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Confirmed seats</div>
+                <div class="fs-3 fw-bold">@Model.TotalConfirmedSeats</div>
+                <div class="small text-muted">Across all your workshops</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">People in queues</div>
+                <div class="fs-3 fw-bold">@Model.TotalQueued</div>
+                <div class="small text-muted">Waiting in FIFO queues</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Running workshops</h5>
+    <a asp-controller="Event" asp-action="Manage" class="small text-decoration-none">Manage all workshops</a>
+</div>
+
+@if (!Model.RunningWorkshops.Any())
+{
+    <div class="card shadow-sm">
+        <div class="card-body text-center text-muted py-4">
+            No published workshops yet. <a asp-controller="Event" asp-action="Create">Create your first workshop</a>.
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var item in Model.RunningWorkshops)
+        {
+            var ev = item.Event;
+            int confirmedPct = ev.Capacity > 0 ? (int)Math.Round(item.ConfirmedCount * 100.0 / ev.Capacity) : 0;
+            int heldPct = ev.Capacity > 0 ? (int)Math.Round(item.HeldCount * 100.0 / ev.Capacity) : 0;
+            if (confirmedPct + heldPct > 100) heldPct = Math.Max(0, 100 - confirmedPct);
+
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <a asp-controller="Event" asp-action="OrganiserDashboard" asp-route-id="@ev.EventId"
+                               class="fw-semibold text-decoration-none">@ev.Title</a>
+                            <span class="badge @(item.IsOpen ? "bg-success" : "bg-warning text-dark")">
+                                @(item.IsOpen ? "Open" : "Registration closed")
+                            </span>
+                        </div>
+                        <div class="small text-muted mb-3">
+                            @ev.EventDate.ToString("ddd, dd MMM yyyy") &middot;
+                            @FormatTime(ev.StartTime) &middot;
+                            @(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")
+                        </div>
+
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: @confirmedPct%"></div>
+                            <div class="progress-bar bg-warning" style="width: @heldPct%"></div>
+                        </div>
+                        <div class="small text-muted d-flex justify-content-between">
+                            <span>@item.ConfirmedCount confirmed &middot; @item.HeldCount on hold &middot; @item.AvailableSeats free of @ev.Capacity</span>
+                            @if (ev.Fee > 0)
+                            {
+                                <span>Queue: <strong>@item.QueuedCount</strong></span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

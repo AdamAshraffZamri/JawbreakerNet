@@ -1,0 +1,91 @@
+@model NexScholar.Web.ViewModels.EventFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" placeholder="e.g. Research Writing Masterclass" />
+        <span asp-validation-for="Title" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="TrainerId" class="form-label"></label>
+        <select asp-for="TrainerId" asp-items="Model.Trainers" class="form-select">
+            <option value="">Not assigned yet</option>
+        </select>
+        <span asp-validation-for="TrainerId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" rows="3" class="form-control" placeholder="Short summary and agenda for participants"></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="EventDate" class="form-label"></label>
+        <input asp-for="EventDate" type="date" class="form-control" />
+        <span asp-validation-for="EventDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="StartTime" class="form-label"></label>
+        <input asp-for="StartTime" type="time" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="EndTime" class="form-label"></label>
+        <input asp-for="EndTime" type="time" class="form-control" />
+        <span asp-validation-for="EndTime" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="DeliveryMode" class="form-label"></label>
+        <select asp-for="DeliveryMode" class="form-select" id="deliveryModeSelect">
+            <option value="Physical">Physical</option>
+            <option value="Online">Online</option>
+            <option value="Hybrid">Hybrid</option>
+        </select>
+        <span asp-validation-for="DeliveryMode" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Venue" class="form-label"></label>
+        <input asp-for="Venue" class="form-control" placeholder="For Physical or Hybrid" />
+        <span asp-validation-for="Venue" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="MeetingUrl" class="form-label"></label>
+        <input asp-for="MeetingUrl" class="form-control" placeholder="https://meet.example.com/..." />
+        <span asp-validation-for="MeetingUrl" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Fee" class="form-label"></label>
+        <input asp-for="Fee" type="number" step="0.01" min="0" class="form-control" readonly="@(Model.CurrentStatus != "Draft" && Model.HasBookings)" />
+        @if (Model.CurrentStatus != "Draft" && Model.HasBookings)
+        {
+            <div class="form-text">Fee is locked because bookings already exist.</div>
+        }
+        <span asp-validation-for="Fee" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Capacity" class="form-label"></label>
+        <input asp-for="Capacity" type="number" min="@Math.Max(1, Model.OccupiedSeats)" class="form-control" />
+        @if (Model.OccupiedSeats > 0)
+        {
+            <div class="form-text">Minimum @Model.OccupiedSeats (currently confirmed/held seats).</div>
+        }
+        <span asp-validation-for="Capacity" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="RegistrationDeadline" class="form-label"></label>
+        <input asp-for="RegistrationDeadline" type="datetime-local" value="@Model.RegistrationDeadline.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+        <span asp-validation-for="RegistrationDeadline" class="text-danger small"></span>
+    </div>
+</div>

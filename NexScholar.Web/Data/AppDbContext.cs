@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Models;
 
 namespace NexScholar.Web.Data;
@@ -49,9 +49,12 @@ public class AppDbContext : DbContext
             .OnDelete(DeleteBehavior.Cascade);//cascade delete sebab kalau user delete, notification dia pun delete
         });
 
-        // Module 6 (dengan temporary Event/Booking stubs for M2/M3)
+        // Module 2 & 6 Event configuration (keep Restrict on both User FKs to avoid multiple cascade paths)
         modelBuilder.Entity<Event>(e =>
         {
+            e.Property(x => x.Fee).HasColumnType("decimal(10,2)");
+            e.Property(x => x.Currency).HasColumnType("char(3)").HasDefaultValue("MYR");
+            e.Property(x => x.Capacity).HasDefaultValue(30);
             e.HasOne(x => x.Organiser).WithMany().HasForeignKey(x => x.OrganiserId).OnDelete(DeleteBehavior.Restrict);//restrict delete sebab it protects important past history 
             e.HasOne(x => x.Trainer).WithMany().HasForeignKey(x => x.TrainerId).OnDelete(DeleteBehavior.Restrict);
         });

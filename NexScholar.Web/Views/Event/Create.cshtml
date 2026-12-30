@@ -1,0 +1,33 @@
+@model NexScholar.Web.ViewModels.EventFormViewModel
+@{
+    ViewData["Title"] = "Create Workshop";
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-action="Manage">My Workshops</a></li>
+        <li class="breadcrumb-item active">Create Workshop</li>
+    </ol>
+</nav>
+
+<h3 class="mb-3">Create workshop</h3>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <partial name="_EventFormFields" model="Model" />
+
+            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                <a asp-action="Manage" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" name="submitAction" value="draft" class="btn btn-outline-primary">Save as draft</button>
+                <button type="submit" name="submitAction" value="publish" class="btn btn-primary">Publish</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

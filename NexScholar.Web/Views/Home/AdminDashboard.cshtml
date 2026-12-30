@@ -1,0 +1,143 @@
+@model NexScholar.Web.ViewModels.AdminCrossEventDashboardViewModel
+@{
+    ViewData["Title"] = "Platform Overview";
+
+    string StatusBadge(NexScholar.Web.Models.Event ev) => ev.Status switch
+    {
+        "Draft" => "bg-secondary",
+        "Published" when ev.IsRegistrationOpen() => "bg-success",
+        "Published" or "Closed" => "bg-warning text-dark",
+        "Cancelled" => "bg-danger",
+        "Completed" => "bg-primary",
+        _ => "bg-secondary"
+    };
+
+    string BarClass(string status) => status switch
+    {
+        "Draft" => "bg-secondary",
+        "Published" => "bg-success",
+        "Closed" => "bg-warning",
+        "Cancelled" => "bg-danger",
+        "Completed" => "bg-primary",
+        _ => "bg-secondary"
+    };
+}
+
+<h3 class="mb-3">Platform overview</h3>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Users</div>
+                <div class="fs-3 fw-bold">@Model.TotalUsers</div>
+                <div class="small text-muted">@Model.ActiveUsers active</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Workshops</div>
+                <div class="fs-3 fw-bold">@Model.TotalWorkshops</div>
+                <div class="small text-muted">@Model.OpenWorkshops open</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Confirmed bookings</div>
+                <div class="fs-3 fw-bold">@Model.TotalConfirmedBookings</div>
+                <div class="small text-muted">Across all workshops</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Attendance check-ins</div>
+                <div class="fs-3 fw-bold">@Model.TotalAttendances</div>
+                <div class="small text-muted">Verified via QR</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h6 class="fw-semibold mb-3">Workshops by status</h6>
+        @foreach (var kv in Model.StatusCounts)
+        {
+            int pct = Model.TotalWorkshops > 0 ? (int)Math.Round(kv.Value * 100.0 / Model.TotalWorkshops) : 0;
+            <div class="row align-items-center mb-2 small">
+                <div class="col-4 col-md-2">
+                    <span class="badge @BarClass(kv.Key)">@kv.Key</span>
+                </div>
+                <div class="col-6 col-md-9">
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar @BarClass(kv.Key)" style="width: @pct%"></div>
+                    </div>
+                </div>
+                <div class="col-2 col-md-1 text-end fw-semibold">@kv.Value</div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">Cross-event review</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Workshop</th>
+                    <th>Organiser</th>
+                    <th>Trainer</th>
+                    <th>Confirmed</th>
+                    <th>Held</th>
+                    <th>Queue</th>
+                    <th>Attended</th>
+                    <th>Rating</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Events.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No workshops found.</td></tr>
+                }
+                @foreach (var row in Model.Events)
+                {
+                    var ev = row.Event;
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">
+                                @ev.Title
+                                <span class="badge @StatusBadge(ev) ms-1">@ev.Status</span>
+                            </div>
+                            <div class="small text-muted">
+                                @ev.EventDate.ToString("dd MMM yyyy") &middot; @(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")
+                            </div>
+                        </td>
+                        <td>@(ev.Organiser?.FullName ?? "-")</td>
+                        <td>@(ev.Trainer?.FullName ?? "Unassigned")</td>
+                        <td class="text-nowrap">@row.ConfirmedCount / @ev.Capacity</td>
+                        <td>@row.HeldCount</td>
+                        <td>@row.QueuedCount</td>
+                        <td>@row.AttendedCount</td>
+                        <td class="text-nowrap">
+                            @if (row.AverageRating.HasValue)
+                            {
+                                <span>@row.AverageRating.Value.ToString("F1") / 5 (@row.FeedbackCount)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

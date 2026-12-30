@@ -1,0 +1,144 @@
+@model NexScholar.Web.ViewModels.EventCatalogueViewModel
+@{
+    ViewData["Title"] = "Workshops";
+
+    string StatusLabel(NexScholar.Web.ViewModels.EventCardItem item) => item.Event.Status switch
+    {
+        "Published" when item.IsOpen => "Open",
+        "Published" => "Registration closed",
+        "Closed" => "Registration closed",
+        "Cancelled" => "Cancelled",
+        "Completed" => "Completed",
+        _ => item.Event.Status
+    };
+
+    string StatusBadgeClass(NexScholar.Web.ViewModels.EventCardItem item) => item.Event.Status switch
+    {
+        "Published" when item.IsOpen => "bg-success",
+        "Published" or "Closed" => "bg-warning text-dark",
+        "Cancelled" => "bg-danger",
+        "Completed" => "bg-primary",
+        _ => "bg-secondary"
+    };
+
+    string FormatTime(TimeSpan ts) => DateTime.Today.Add(ts).ToString("h:mm tt");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Workshops</h3>
+</div>
+
+<form method="get" asp-action="Index" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Search</label>
+                <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Title or topic" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Trainer</label>
+                <select name="trainerId" class="form-select">
+                    <option value="">Any trainer</option>
+                    @foreach (var t in Model.Trainers)
+                    {
+                        <option value="@t.Value" selected="@(Model.TrainerId?.ToString() == t.Value)">@t.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Price</label>
+                <select name="price" class="form-select">
+                    <option value="all" selected="@(Model.PriceFilter == "all")">Free and paid</option>
+                    <option value="free" selected="@(Model.PriceFilter == "free")">Free only</option>
+                    <option value="paid" selected="@(Model.PriceFilter == "paid")">Paid only</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="openOnly" name="openOnly" value="true" checked="@Model.OpenOnly" />
+                    <label class="form-check-label small" for="openOnly">Open registration only</label>
+                </div>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </div>
+        @if (Model.HasActiveFilters)
+        {
+            <div class="mt-2">
+                <a asp-action="Index" class="small text-decoration-none">Clear filters</a>
+            </div>
+        }
+    </div>
+</form>
+
+@if (!Model.Workshops.Any())
+{
+    <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+            <h5 class="mb-2">No workshops found</h5>
+            <p class="text-muted mb-3">Try adjusting your search keyword or filters.</p>
+            @if (Model.HasActiveFilters)
+            {
+                <a asp-action="Index" class="btn btn-outline-primary">Clear filters</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var item in Model.Workshops)
+        {
+            var ev = item.Event;
+            var locationText = ev.DeliveryMode switch
+            {
+                "Online" => "Online",
+                "Hybrid" => $"{ev.Venue} + Online",
+                _ => ev.Venue ?? "-"
+            };
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge @StatusBadgeClass(item)">@StatusLabel(item)</span>
+                            <span class="fw-semibold @(ev.Fee == 0 ? "text-success" : "text-dark")">
+                                @(ev.Fee == 0 ? "Free" : $"{ev.Currency} {ev.Fee:N2}")
+                            </span>
+                        </div>
+
+                        <h5 class="card-title mb-1">@ev.Title</h5>
+                        <p class="text-muted small mb-1">
+                            @ev.EventDate.ToString("ddd, dd MMM yyyy") &middot; @FormatTime(ev.StartTime) – @FormatTime(ev.EndTime)
+                        </p>
+                        <p class="text-muted small mb-1">@ev.DeliveryMode &middot; @locationText</p>
+                        <p class="text-muted small mb-3">Trainer: @(ev.Trainer?.FullName ?? "TBA")</p>
+
+                        <div class="mb-3">
+                            @if (item.IsOpen)
+                            {
+                                if (item.AvailableSeats > 0)
+                                {
+                                    <span class="badge bg-light text-dark border">@item.AvailableSeats of @ev.Capacity seats left</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Workshop full</span>
+                                    if (ev.Fee > 0)
+                                    {
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1">@item.QueuedCount in queue</span>
+                                    }
+                                }
+                            }
+                        </div>
+
+                        <div class="mt-auto">
+                            <a asp-action="Details" asp-route-id="@ev.EventId" class="btn btn-sm btn-outline-primary">View details</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
