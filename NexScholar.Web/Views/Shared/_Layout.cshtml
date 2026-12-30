@@ -74,7 +74,7 @@
                                 <a class="@NavClass("Home", "Index")" asp-controller="Home" asp-action="Index">Dashboard</a>
                             </li>
                             <li class="nav-item">
-                                <a class="@NavClass("Event", "Manage")" asp-controller="Event" asp-action="Manage">My Workshops</a>
+                                <a class="@NavClass("Event")" asp-controller="Event" asp-action="Manage">My Workshops</a>
                             </li>
                             <li class="nav-item">
                                 <a class="@NavClass("Attendance")" asp-controller="Attendance" asp-action="Index">Check-in</a>
@@ -86,7 +86,7 @@
                         else if (User.IsInRole("Trainer"))
                         {
                             <li class="nav-item">
-                                <a class="@NavClass("Event", "Manage")" asp-controller="Event" asp-action="Manage">My Workshops</a>
+                                <a class="@NavClass("Event")" asp-controller="Event" asp-action="Manage">My Workshops</a>
                             </li>
                             @* Module 6 links untuk Trainer *@
                             <li class="nav-item">
@@ -99,7 +99,7 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="@NavClass("Event", "Index")" asp-controller="Event" asp-action="Index">Workshops</a>
+                                <a class="@NavClass("Event")" asp-controller="Event" asp-action="Index">Workshops</a>
                             </li>
                             @if (User.IsInRole("Participant"))
                             {

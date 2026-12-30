@@ -23,13 +23,7 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h3 class="mb-0">@ViewData["Title"]</h3>
-        @if (isTrainer)
-        {
-            <p class="text-muted small mb-0">Upload learning materials for confirmed participants and review anonymous feedback summaries.</p>
-        }
-    </div>
+    <h3 class="mb-0">@ViewData["Title"]</h3>
     @if (isOrganiser)
     {
         <a asp-action="Create" class="btn btn-primary">Create workshop</a>

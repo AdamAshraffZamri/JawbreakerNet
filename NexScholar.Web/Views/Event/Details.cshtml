@@ -30,12 +30,15 @@
     var deadlineLocal = DateTime.SpecifyKind(ev.RegistrationDeadline, DateTimeKind.Utc).ToLocalTime();
 }
 
-<nav aria-label="breadcrumb" class="mb-3">
-    <ol class="breadcrumb small mb-0">
-        <li class="breadcrumb-item"><a asp-action="Index">Workshops</a></li>
-        <li class="breadcrumb-item active">@ev.Title</li>
-    </ol>
-</nav>
+@{
+    var backAction = (User.IsInRole("Organiser") || User.IsInRole("Trainer") || User.IsInRole("Administrator"))
+        ? "Manage"
+        : "Index";
+}
+
+<div class="mb-3">
+    <a asp-action="@backAction" class="btn btn-sm btn-outline-secondary">&larr; Back</a>
+</div>
 
 @if (TempData["SuccessMessage"] != null)
 {

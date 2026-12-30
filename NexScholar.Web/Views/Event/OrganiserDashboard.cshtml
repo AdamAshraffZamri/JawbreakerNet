@@ -28,12 +28,9 @@
     if (confirmedPct + heldPct > 100) heldPct = Math.Max(0, 100 - confirmedPct);
 }
 
-<nav aria-label="breadcrumb" class="mb-3">
-    <ol class="breadcrumb small mb-0">
-        <li class="breadcrumb-item"><a asp-action="Manage">My Workshops</a></li>
-        <li class="breadcrumb-item active">@ev.Title</li>
-    </ol>
-</nav>
+<div class="mb-3">
+    <a asp-action="Manage" class="btn btn-sm btn-outline-secondary">&larr; Back</a>
+</div>
 
 @if (TempData["SuccessMessage"] != null)
 {
