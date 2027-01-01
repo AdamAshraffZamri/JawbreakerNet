@@ -18,6 +18,10 @@ public class AppDbContext : DbContext
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Certificate> Certificates => Set<Certificate>();
 
+    // Module 3 (duirng migrations, make a SeatHolds table and a Payments table)
+    public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
+    public DbSet<Payment> Payments => Set<Payment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -65,6 +69,29 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.QrToken).IsUnique();
             e.HasOne(x => x.Event).WithMany(y => y.Bookings).HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Participant).WithMany().HasForeignKey(x => x.ParticipantId).OnDelete(DeleteBehavior.Restrict);
+
+            //Module 3: One active booking for every participant per workshop
+            e.HasIndex(x => new { x.EventId, x.ParticipantId }).IsUnique().HasFilter("[Status] IN ('Held', 'Queued', 'Confirmed')");
+        });
+
+        // Module 3
+        //the expiry job searches in SeatHold
+        //indexing for searching faster
+        modelBuilder.Entity<SeatHold>(e =>
+        {
+            e.HasOne(x => x.Booking).WithMany(y => y.SeatHolds).HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.Status, x.ExpiresAt }); // the expiry job searches by these two
+        });
+
+        // Module 3 
+        //the expiry job searches in Payment
+        //indexing for searching faster
+        modelBuilder.Entity<Payment>(e =>
+        {
+            e.Property(x => x.Amount).HasColumnType("decimal(10,2)");
+            e.Property(x => x.Currency).HasColumnType("char(3)");
+            e.HasIndex(x => x.GatewayTxnId).IsUnique().HasFilter("[GatewayTxnId] IS NOT NULL"); //this is the one stios a repeated webhook from trying new payment
+            e.HasOne(x => x.Booking).WithMany(y => y.Payments).HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Material>(e =>
@@ -92,5 +119,7 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.BookingId).IsUnique();
             e.HasOne(x => x.Booking).WithOne(y => y.Certificate).HasForeignKey<Certificate>(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
         });
-    }
+
+            
+}
 }

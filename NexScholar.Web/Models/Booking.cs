@@ -20,6 +20,17 @@ public class Booking
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ConfirmedAt { get; set; }
+    
+    // For seat hold and payment queue management
+    public DateTime? QueuedAt { get; set; }
+
+
+    //Module 3 navigation towards Seathold n Payment
+    //I means Interface, Collection means many, List means many but in order
+    //basically, this is a list of SeatHold and Payment objects associated with this Booking
+    public ICollection<SeatHold> SeatHolds { get; set; } = new List<SeatHold>();
+
+    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 
     public Event? Event { get; set; }
     public User? Participant { get; set; }

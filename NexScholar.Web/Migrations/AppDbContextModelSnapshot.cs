@@ -79,6 +79,9 @@ namespace NexScholar.Web.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("QueuedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -89,12 +92,14 @@ namespace NexScholar.Web.Migrations
                     b.HasIndex("BookingRef")
                         .IsUnique();
 
-                    b.HasIndex("EventId");
-
                     b.HasIndex("ParticipantId");
 
                     b.HasIndex("QrToken")
                         .IsUnique();
+
+                    b.HasIndex("EventId", "ParticipantId")
+                        .IsUnique()
+                        .HasFilter("[Status] IN ('Held', 'Queued', 'Confirmed')");
 
                     b.ToTable("Bookings");
                 });
@@ -318,6 +323,51 @@ namespace NexScholar.Web.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("NexScholar.Web.Models.Payment", b =>
+                {
+                    b.Property<int>("PaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("char(3)");
+
+                    b.Property<string>("GatewayTxnId")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("PaymentId");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("GatewayTxnId")
+                        .IsUnique()
+                        .HasFilter("[GatewayTxnId] IS NOT NULL");
+
+                    b.ToTable("Payments");
+                });
+
             modelBuilder.Entity("NexScholar.Web.Models.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -359,6 +409,37 @@ namespace NexScholar.Web.Migrations
                             RoleId = 4,
                             RoleName = "Participant"
                         });
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.SeatHold", b =>
+                {
+                    b.Property<int>("HoldId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("HoldId"));
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("HeldAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("HoldId");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.ToTable("SeatHolds");
                 });
 
             modelBuilder.Entity("NexScholar.Web.Models.User", b =>
@@ -517,6 +598,28 @@ namespace NexScholar.Web.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("NexScholar.Web.Models.Payment", b =>
+                {
+                    b.HasOne("NexScholar.Web.Models.Booking", "Booking")
+                        .WithMany("Payments")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.SeatHold", b =>
+                {
+                    b.HasOne("NexScholar.Web.Models.Booking", "Booking")
+                        .WithMany("SeatHolds")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
             modelBuilder.Entity("NexScholar.Web.Models.User", b =>
                 {
                     b.HasOne("NexScholar.Web.Models.Role", "Role")
@@ -535,6 +638,10 @@ namespace NexScholar.Web.Migrations
                     b.Navigation("Certificate");
 
                     b.Navigation("Feedback");
+
+                    b.Navigation("Payments");
+
+                    b.Navigation("SeatHolds");
                 });
 
             modelBuilder.Entity("NexScholar.Web.Models.Event", b =>
