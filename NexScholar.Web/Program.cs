@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexScholar.Web.Data;
+using NexScholar.Web.Jobs;
 using NexScholar.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,35 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EventService>();
 builder.Services.TryAddScoped<IEventRefundHook, NullEventRefundHook>();
+// Module 3: booking a seat and the paid queue
+builder.Services.AddScoped<QueueService>();
+builder.Services.AddScoped<SeatHoldService>();
+builder.Services.AddScoped<RegistrationService>();
+
+// Refunds only write to the log for now. Module 5 swaps in the real refund service here.
+builder.Services.AddScoped<IRefundService, RefundServiceStub>();
+
+// While testing (UseFake is true), payments go to our own test page.
+// Once Module 4 is ready, set UseFake to false to use the real payment gateway.
+if (builder.Configuration.GetValue<bool>("PaymentGateway:UseFake"))
+{
+    builder.Services.AddScoped<IPaymentGatewayClient, FakePaymentGatewayClient>();
+}
+else
+{
+    builder.Services.AddHttpClient<IPaymentGatewayClient, PaymentGatewayClient>(client =>
+    {
+        client.BaseAddress = new Uri(builder.Configuration["PaymentGateway:BaseUrl"]!);
+        client.Timeout = TimeSpan.FromSeconds(10); // give up if the gateway takes longer than 10 seconds
+    });
+}
+
+// Three jobs that run by themselves every 30 seconds:
+// end unpaid holds, move the queue forward, and close registration at the deadline.
+builder.Services.AddHostedService<SeatHoldExpiryJob>();
+builder.Services.AddHostedService<QueueAdvanceJob>();
+builder.Services.AddHostedService<RegistrationCloseJob>();
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {

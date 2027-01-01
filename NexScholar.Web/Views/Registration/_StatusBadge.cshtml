@@ -1,0 +1,12 @@
+@model string
+@{
+    var css = Model switch
+    {
+        "Confirmed" => "bg-success",
+        "Held" => "bg-warning text-dark",
+        "Queued" => "bg-info text-dark",
+        "Unplaced" or "LeftQueue" => "bg-secondary",
+        _ => "bg-light text-dark border" // Expired, Cancelled
+    };
+}
+<span class="badge @css">@Model</span>

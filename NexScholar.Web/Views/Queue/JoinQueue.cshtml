@@ -1,0 +1,40 @@
+@model NexScholar.Web.ViewModels.EventDetailsViewModel
+@{
+    ViewData["Title"] = "Join Queue";
+    var ev = Model.Event;
+}
+
+<div class="mb-3">
+    <a asp-controller="Event" asp-action="Details" asp-route-id="@ev.EventId" class="small">&larr; Back to workshop</a>
+</div>
+
+<div class="card shadow-sm" style="max-width: 640px">
+    <div class="card-body">
+        <h4 class="card-title">Join the queue for @ev.Title</h4>
+        <p class="text-muted">@ev.EventDate.ToString("dddd, dd MMM yyyy") &middot; @ev.Currency @ev.Fee.ToString("N2")</p>
+
+        <p class="mb-2">@Model.QueuedCount people are in the queue now.</p>
+        <ul class="small">
+            <li>You pay the full fee now. You get a queue number once the payment goes through.</li>
+            <li>When a seat becomes free, the first person in the queue gets it automatically. No second payment.</li>
+            <li>You can leave the queue any time and get a full refund.</li>
+            <li>If registration closes and no seat became free, you get a full refund.</li>
+        </ul>
+
+        @if (Model.UserActiveBooking != null)
+        {
+            <div class="alert alert-light border">
+                You already have a booking for this workshop.
+                <a asp-controller="Registration" asp-action="Details" asp-route-id="@Model.UserActiveBooking.BookingId">View it</a>
+            </div>
+        }
+        else
+        {
+            <form asp-action="JoinQueue" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="eventId" value="@ev.EventId" />
+                <button type="submit" class="btn btn-primary">Pay @ev.Currency @ev.Fee.ToString("N2") and join</button>
+            </form>
+        }
+    </div>
+</div>

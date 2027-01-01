@@ -1,0 +1,33 @@
+@model NexScholar.Web.Models.Booking
+@{
+    ViewData["Title"] = "Test payment";
+    var payment = Model.Payments.FirstOrDefault(p => p.Status == "Pending");
+}
+
+<div class="card shadow-sm border-warning" style="max-width: 520px">
+    <div class="card-body">
+        <span class="badge bg-warning text-dark mb-2">TEST PAGE: no real money</span>
+        <h4 class="card-title">Fake checkout</h4>
+        <p class="mb-1">@Model.Event?.Title</p>
+        <p class="small text-muted">Booking ref: @Model.BookingRef</p>
+
+        @if (payment == null)
+        {
+            <div class="alert alert-light border">There is no payment waiting for this booking.</div>
+        }
+        else
+        {
+            <p class="fs-5">Amount: <strong>@payment.Currency @payment.Amount.ToString("N2")</strong></p>
+            <p class="small">Pick what the gateway should answer:</p>
+            <form asp-action="Pay" method="post" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="bookingRef" value="@Model.BookingRef" />
+                <button name="outcome" value="success" class="btn btn-success">Pay: success</button>
+                <button name="outcome" value="declined" class="btn btn-outline-danger">Pay: declined</button>
+                <button name="outcome" value="failed" class="btn btn-outline-secondary">Pay: failed</button>
+            </form>
+        }
+
+        <a asp-controller="Registration" asp-action="Details" asp-route-id="@Model.BookingId" class="small d-block mt-3">Back to booking</a>
+    </div>
+</div>
