@@ -104,7 +104,7 @@ public class RegistrationService
         if (session.Success)
             return new BookingResult(true, "Please complete your payment.", bookingId, session.CheckoutUrl);
 
-        // UC007 exception flow: the gateway is down, so do not block the seat
+        // the payment page is down, so free the seat instead of blocking it
         _log.LogWarning("Checkout for booking {BookingId} failed: {Error}", bookingId, session.Error);
         const string message = "The payment page is not available, so your seat hold was cancelled. Please try again later.";
         await _holds.ReleaseHoldAsync(bookingId, message, "Cancelled");

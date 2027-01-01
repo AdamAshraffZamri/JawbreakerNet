@@ -181,7 +181,8 @@ public class QueueService
         return new BookingResult(false, "This booking is not in the queue.", bookingId);
     }
 
-    // SDD 3.2.3 Promote. Gives free seats to the queue in FIFO order. Returns how many were promoted.
+    // Gives free seats to the people at the front of the queue, in order. No second payment.
+    // Returns how many people got a seat.
     public async Task<int> PromoteAsync(int eventId)
     {
         var promoted = new List<Booking>();
